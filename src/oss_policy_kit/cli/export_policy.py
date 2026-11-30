@@ -278,6 +278,7 @@ def _run_export_policy(profile: str, fmt: str, output: Path | None, kit_root: Pa
 
     out_path = output if output is not None else _DEFAULT_OUTPUT_BY_FORMAT[fmt_norm]
     try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(rendered, encoding="utf-8")
     except OSError as exc:
         # A bad --output (existing directory, a path under a file, or a read-only

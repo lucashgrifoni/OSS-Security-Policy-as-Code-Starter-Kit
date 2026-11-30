@@ -1090,6 +1090,7 @@ def _run_export_evidence(target: Path, fmt: str, output: Path, report: Path | No
             raise typer.Exit(code=1)
 
     try:
+        output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(rendered, indent=2) + "\n", encoding="utf-8")
     except OSError as exc:
         # A filesystem error on a user-supplied --output path is a usage error
