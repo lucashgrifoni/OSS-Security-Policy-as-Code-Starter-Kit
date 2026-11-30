@@ -6,6 +6,13 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.39](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.38...v10.0.39) (2026-11-30)
+
+
+### Fixes
+
+* **cli:** create a missing --output folder in export-evidence, export-policy and emit-insights ([#458](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/458)) ([71aa633](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/71aa633e89ce75e34fcc46c03f9adfe73951ec5d))
+
 ## [10.0.38](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.37...v10.0.38) (2026-11-30)
 
 
