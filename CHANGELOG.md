@@ -6,6 +6,13 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.38](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.37...v10.0.38) (2026-11-30)
+
+
+### Notes
+
+* refresh typer, boto3, zizmor, codeql-action and scorecard-action ([#455](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/455)) ([057f091](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/057f091228b17ff2b5e81ab0baad151b2312991d))
+
 ## [10.0.37](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.36...v10.0.37) (2026-11-24)
 
 
