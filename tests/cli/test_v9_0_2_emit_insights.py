@@ -84,8 +84,11 @@ def test_unwritable_output_exits_2_no_path_or_username_leak(tmp_path: Path) -> N
     The error the kit composes must surface ``exc.strerror`` only — no absolute
     path and no OS username (the v9.0.2 leak this hotfix closes).
     """
-    # Parent directory does not exist -> the write cannot succeed (OSError).
-    out = tmp_path / "missing_subdir" / "insights.yml"
+    # The parent is a regular file, so the folder cannot be created and the write
+    # fails (OSError). A merely missing parent is created since AT-017.
+    blocker = tmp_path / "a-file"
+    blocker.write_text("x", encoding="utf-8")
+    out = blocker / "insights.yml"
 
     res = _run_emit_insights("--target", str(REPO), "--output", str(out))
 
@@ -99,7 +102,9 @@ def test_unwritable_output_exits_2_no_path_or_username_leak(tmp_path: Path) -> N
 @pytest.mark.parametrize("flag", ["--merge", "--validate"])
 def test_unwritable_output_exits_2_for_merge_and_validate(tmp_path: Path, flag: str) -> None:
     """The fail-close path holds for the --merge and --validate code paths too."""
-    out = tmp_path / "missing_subdir" / "insights.yml"
+    blocker = tmp_path / "a-file"
+    blocker.write_text("x", encoding="utf-8")
+    out = blocker / "insights.yml"
 
     res = _run_emit_insights("--target", str(REPO), flag, "--output", str(out))
 

@@ -303,6 +303,7 @@ def _run_emit_insights(target: Path, output: Path, validate: bool, merge: bool) 
     if merge:
         fragment = _build_insights_fragment(target_path)
         yaml_text = _FRAGMENT_BANNER + yaml.safe_dump(fragment, sort_keys=True, allow_unicode=True)
+        output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(yaml_text, encoding="utf-8")
         write_stdout_text(f"emit-insights: wrote merge fragment {_written_path(output)}\n")
         return
@@ -317,6 +318,7 @@ def _run_emit_insights(target: Path, output: Path, validate: bool, merge: bool) 
             raise typer.Exit(code=1)
 
     yaml_text = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(yaml_text, encoding="utf-8")
     write_stdout_text(f"emit-insights: wrote {_written_path(output)}\n")
 
