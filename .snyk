@@ -1,9 +1,10 @@
 # Snyk (https://snyk.io) policy file.
 #
-# `snyk code test` runs as a HARD GATE in Security CI (security-ci-cd.yml). This
-# file suppresses a REVIEWED FALSE POSITIVE so the gate stays meaningful — a real
-# finding still breaks the build — without flagging a non-issue. Each ignore
-# records who/why and expires so it is re-reviewed, not forgotten.
+# `snyk code test` and `snyk test` run as HARD GATES in Security CI
+# (security-ci-cd.yml). Each ignore here is a reviewed false positive, a risk the
+# maintainer accepted, or a finding mitigated in code, and says which — a new
+# finding still breaks the build. Each one records why and expires so it is
+# re-reviewed, not forgotten.
 version: v1.25.0
 ignore:
   python/NoHardcodedPasswords:
@@ -14,4 +15,31 @@ ignore:
           result strings in _GEMARA_STATE_MAP / _GEMARA_STATUS_MAP. They are
           control states, not credentials — no secret or password is present.
         expires: 2027-12-31T00:00:00.000Z
+  SNYK-PYTHON-HTTPX-23352778:
+    - '*':
+        reason: >-
+          Accepted risk, decided by the maintainer on 2026-12-11 for 30 days. Data
+          amplification in httpx response decoding (CVE-2026-142228); no fixed httpx
+          release yet. httpx is only in the optional github, gitlab and azure extras, used
+          by the live collectors against those platforms' APIs over TLS, so an attacker
+          has to control or intercept that API server, and the impact is memory in the
+          CLI process. Re-review when httpx publishes the fix or at expiry.
+        expires: 2027-01-10T00:00:00.000Z
+  SNYK-PYTHON-HTTPX-23352826:
+    - '*':
+        reason: >-
+          Accepted risk, decided by the maintainer on 2026-12-11 for 30 days. Unbounded
+          Content-Encoding decoders in httpx (CVE-2026-142229); no fixed httpx release
+          yet. Same exposure as SNYK-PYTHON-HTTPX-23352778: optional collector extras,
+          platform APIs over TLS, impact limited to the CLI process.
+        expires: 2027-01-10T00:00:00.000Z
+  SNYK-PYTHON-PYYAML-23352466:
+    - '*':
+        reason: >-
+          Mitigated in code. PyYAML parses a long YAML base-60 number in quadratic time
+          (CVE-2026-142207) and has no fixed release yet. Every YAML read in the kit goes
+          through input_limits.KitSafeLoader, which refuses a base-60 number with 10 or
+          more ':' separators; a test keeps direct yaml.safe_load calls out of src/.
+          Remove this entry when a fixed PyYAML is pinned.
+        expires: 2027-03-11T00:00:00.000Z
 patch: {}

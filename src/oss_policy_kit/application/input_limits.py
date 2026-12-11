@@ -25,7 +25,7 @@ adopter use case appears (per the backlog acceptance criteria).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -369,6 +369,67 @@ def read_text_capped(
     return path.read_text(encoding=encoding, errors=errors)
 
 
+#: ``:`` separators at which a YAML 1.1 base-60 number is refused. ``1:30:00`` has two.
+#: PyYAML builds a base-60 integer in time quadratic in its groups, in ``safe_load`` too
+#: (SNYK-PYTHON-PYYAML-23352466, CVE-2026-142207, no fixed release yet): about 50 seconds
+#: for a 1 MiB config and 20 minutes for a 5 MiB evidence file of ``59:59:...``. A base-60
+#: float of a few hundred groups instead overflows inside PyYAML and raises
+#: ``OverflowError``, which no entry in ``BAD_INPUT_ERRORS`` catches.
+MAX_BASE_60_SEPARATORS = 10
+
+
+class KitSafeLoader(yaml.SafeLoader):
+    """``yaml.SafeLoader`` that refuses a base-60 number long enough to be an attack.
+
+    Every YAML document the kit reads goes through this loader, through :func:`safe_load`,
+    :func:`safe_load_all`, or a subclass such as the CloudFormation loader; a test keeps
+    ``yaml.safe_load`` out of ``src/``. The refusal is a ``yaml.YAMLError``, so it reaches
+    each caller's existing "could not be read" path.
+    """
+
+
+def _refuse_long_base_60(node: yaml.ScalarNode, kind: str) -> None:
+    if isinstance(node.value, str) and node.value.count(":") >= MAX_BASE_60_SEPARATORS:
+        raise yaml.constructor.ConstructorError(
+            None, None, f"a YAML base-60 {kind} has too many ':' groups", node.start_mark
+        )
+
+
+def _construct_int(loader: yaml.SafeLoader, node: yaml.ScalarNode) -> Any:
+    _refuse_long_base_60(node, "integer")
+    return yaml.SafeLoader.construct_yaml_int(loader, node)
+
+
+def _construct_float(loader: yaml.SafeLoader, node: yaml.ScalarNode) -> Any:
+    _refuse_long_base_60(node, "float")
+    return yaml.SafeLoader.construct_yaml_float(loader, node)
+
+
+KitSafeLoader.add_constructor("tag:yaml.org,2002:int", _construct_int)
+KitSafeLoader.add_constructor("tag:yaml.org,2002:float", _construct_float)
+
+
+def safe_load(text: str) -> Any:
+    """``yaml.safe_load`` through :class:`KitSafeLoader`, by the same steps PyYAML uses."""
+
+    loader = KitSafeLoader(text)
+    try:
+        return loader.get_single_data()
+    finally:
+        loader.dispose()
+
+
+def safe_load_all(text: str) -> Iterator[Any]:
+    """``yaml.safe_load_all`` through :class:`KitSafeLoader`, by the same steps PyYAML uses."""
+
+    loader = KitSafeLoader(text)
+    try:
+        while loader.check_data():
+            yield loader.get_data()
+    finally:
+        loader.dispose()
+
+
 #: Every failure an ordinary bad input file can raise while being read and parsed.
 #: ``OSError`` is missing / permission-denied / is-a-directory; ``ValueError`` covers
 #: ``json.JSONDecodeError``, ``UnicodeDecodeError``, and CPython's 4300-digit integer
@@ -474,7 +535,7 @@ def load_capped_document(
     max_bytes: int,
     *,
     label: str,
-    parser: Callable[[str], Any] = yaml.safe_load,
+    parser: Callable[[str], Any] = safe_load,
     encoding: str = "utf-8-sig",
 ) -> Any:
     """Size-cap, read, and parse *path*, mapping every bad-input failure to exit 2.
