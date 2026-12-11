@@ -6,6 +6,14 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.41](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.40...v10.0.41) (2026-12-11)
+
+
+### Notes
+
+* **deps:** bump semgrep in /.github/requirements ([#471](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/471)) ([d892bc3](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/d892bc316c757fedd90a64a8fbb391a3b9a3fdf3))
+* **deps:** bump snyk from 1.1309.0 to 1.1309.1 in /tools/snyk-cli ([#470](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/470)) ([787d55f](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/787d55fb17a0e47414793485d3a30ae9ae0761a9))
+
 ## [10.0.40](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.39...v10.0.40) (2026-12-11)
 
 
