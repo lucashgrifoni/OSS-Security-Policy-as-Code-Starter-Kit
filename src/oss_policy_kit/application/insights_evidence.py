@@ -21,13 +21,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from oss_policy_kit.application.input_limits import (
     BAD_INPUT_ERRORS,
     MAX_EVIDENCE_BYTES,
     bad_input_reason,
     read_text_capped,
+    safe_load,
     too_deep_reason,
 )
 
@@ -92,7 +91,7 @@ def load_insights_file(path: Path) -> tuple[dict[str, Any] | None, str | None]:
     if too_deep is not None:
         return None, too_deep
     try:
-        doc = yaml.safe_load(raw)
+        doc = safe_load(raw)
     except BAD_INPUT_ERRORS as exc:
         return None, bad_input_reason(exc, label=_INPUT_LABEL, name=path.name)
     if not isinstance(doc, dict):

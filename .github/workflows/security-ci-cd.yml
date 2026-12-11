@@ -320,6 +320,7 @@ jobs:
         run: >
           snyk test
           --file=.github/requirements/runtime-all.txt
+          --policy-path=.snyk
           --package-manager=pip
           --command=python
           --severity-threshold="$SNYK_SEVERITY_THRESHOLD"
@@ -554,7 +555,7 @@ jobs:
           persist-credentials: false
 
       - name: Scan IaC with KICS
-        uses: Checkmarx/kics-github-action@4a16c2130b02104dc2624c133d5224080e7cc49b # v2.2.1
+        uses: Checkmarx/kics-github-action@5452991e26981bafd49ea1b871c116e49b27fdb7 # v2.2.3
         with:
           path: "."
           output_path: kics-results

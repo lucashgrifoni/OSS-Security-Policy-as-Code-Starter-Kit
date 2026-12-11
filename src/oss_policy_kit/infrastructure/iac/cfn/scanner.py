@@ -29,7 +29,12 @@ from typing import Any
 import yaml
 
 from oss_policy_kit.application.clock import report_generated_at
-from oss_policy_kit.application.input_limits import MAX_CI_CONFIG_BYTES, oversize_reason, path_free_error_text
+from oss_policy_kit.application.input_limits import (
+    MAX_CI_CONFIG_BYTES,
+    KitSafeLoader,
+    oversize_reason,
+    path_free_error_text,
+)
 from oss_policy_kit.application.reporting import _sanitize_target_path_for_payload
 from oss_policy_kit.infrastructure.fs_walk import walk_matching_files
 from oss_policy_kit.infrastructure.scan_deadline import TIMEOUT_DIAGNOSTIC, ScanDeadline
@@ -125,7 +130,7 @@ def _walk_candidate_files(
     return walk_matching_files(repo_root, include_globs, exclude_globs, _SKIP_DIRS)
 
 
-class _CfnSafeLoader(yaml.SafeLoader):
+class _CfnSafeLoader(KitSafeLoader):
     """SafeLoader that tolerates CloudFormation short-form intrinsics like ``!Ref``."""
 
 

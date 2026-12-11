@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
+from oss_policy_kit.application import input_limits
 from oss_policy_kit.application import loader as loader_module
 from oss_policy_kit.application.evaluators import ai, governance
 from oss_policy_kit.application.evaluators._shared import (
@@ -274,7 +274,7 @@ def test_an_unanticipated_parser_failure_is_still_a_load_error(tmp_path: Path, m
     def _boom(_text: str) -> object:
         raise RuntimeError("the yaml parser gave up")
 
-    monkeypatch.setattr(loader_module.yaml, "safe_load", _boom)
+    monkeypatch.setattr(loader_module, "safe_load", _boom)
 
     with pytest.raises(LoadError) as excinfo:
         load_catalog(path)
@@ -290,7 +290,7 @@ def test_a_normal_catalog_still_loads(tmp_path: Path) -> None:
     assert list(load_catalog(path)) == ["TEST-001"]
 
 
-def test_the_yaml_module_the_loader_uses_is_the_real_one() -> None:
+def test_the_yaml_parser_the_loader_uses_is_the_guarded_one() -> None:
     """Guards the monkeypatch target above from drifting into a no-op."""
 
-    assert loader_module.yaml is yaml
+    assert loader_module.safe_load is input_limits.safe_load

@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
@@ -17,6 +16,7 @@ from oss_policy_kit.application.input_limits import (
     MAX_CONFIG_BYTES,
     bad_input_detail,
     oversize_reason,
+    safe_load,
     too_deep_reason,
 )
 from oss_policy_kit.domain.errors import LoadError, ProfileLoadError
@@ -71,7 +71,7 @@ def _load_kit_yaml(path: Path, *, label: str) -> Any:
             # Complete and path-free in the shared wording already; wrapping it in
             # "Failed to load ..." would only name the file twice.
             raise LoadError(too_deep)
-        return cast(Any, yaml.safe_load(text))
+        return cast(Any, safe_load(text))
     except LoadError:
         raise
     except OSError as exc:

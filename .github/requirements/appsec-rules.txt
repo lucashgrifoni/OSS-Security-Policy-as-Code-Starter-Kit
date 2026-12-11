@@ -8,9 +8,9 @@ annotated-types==0.8.0 \
     --hash=sha256:13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7 \
     --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
     # via pydantic
-appsec-rules-pack==0.9.0 \
-    --hash=sha256:26f8521ae1728f1a919f42aa50c90257d7650b7586f03028a4e8f7a42805ef1e \
-    --hash=sha256:cd9ff4e81c31f095e49c1508a352a3cbe1315ae4328866b5b7632d82db97095c
+appsec-rules-pack==1.1.1 \
+    --hash=sha256:64ba58e1827132c5b1c5c04f33e650dbb8ef4ddb8f3313b79aee71fac4c588b9 \
+    --hash=sha256:879ebe1f083e61fdd1fba1f2d4cbf51958078ffc15ce7e7a74e788b6f1a34660
     # via -r .github/requirements/appsec-rules.in
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \

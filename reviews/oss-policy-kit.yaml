@@ -8,7 +8,7 @@
 # src/oss_policy_kit/.
 review:
   pack: appsec-baseline
-  pack_version: 0.9.0
+  pack_version: 0.10.0
   subject: OSS Security Policy as Code Starter Kit (CLI and GitHub Action)
   reviewer: lucashgrifoni (assisted review)
   date: 2026-10-07

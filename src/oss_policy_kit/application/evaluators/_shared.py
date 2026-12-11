@@ -58,6 +58,7 @@ from oss_policy_kit.application.input_limits import (
     max_json_nesting_depth,
     overexpanded_reason,
     oversize_reason,
+    safe_load,
 )
 from oss_policy_kit.application.input_limits import (
     _advance_json_string as _advance_json_string_impl,
@@ -2959,7 +2960,7 @@ def _update_config_names(path: Path) -> set[str] | None:
         # therefore PASSED, which is the comment-decides-the-verdict behaviour a fix removed.
         # PyYAML tolerates the mark, so only the JSON half was ever affected.
         text = capped_evidence_text(path)
-        data = json.loads(text) if path.suffix.lower() == ".json" else yaml.safe_load(text)
+        data = json.loads(text) if path.suffix.lower() == ".json" else safe_load(text)
         # This reader does not go through ``load_yaml_file``, so it carries the expansion guard
         # itself. Measured before the guard existed: a 360-byte Dependabot file whose aliases
         # expand to 16.8M nodes cost ``_selectors_in`` 7.4 seconds. ``None`` is the reader's
