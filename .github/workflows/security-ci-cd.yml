@@ -320,6 +320,7 @@ jobs:
         run: >
           snyk test
           --file=.github/requirements/runtime-all.txt
+          --policy-path=.snyk
           --package-manager=pip
           --command=python
           --severity-threshold="$SNYK_SEVERITY_THRESHOLD"

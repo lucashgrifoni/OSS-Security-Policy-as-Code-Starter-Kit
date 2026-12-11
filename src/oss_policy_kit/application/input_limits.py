@@ -424,7 +424,7 @@ def safe_load_all(text: str) -> Iterator[Any]:
 
     loader = KitSafeLoader(text)
     try:
-        while loader.check_data():
+        while loader.check_data():  # type: ignore[no-untyped-call]  # untyped in types-PyYAML
             yield loader.get_data()
     finally:
         loader.dispose()
