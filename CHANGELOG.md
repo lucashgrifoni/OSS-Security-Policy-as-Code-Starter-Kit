@@ -6,6 +6,21 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.40](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.39...v10.0.40) (2026-12-11)
+
+
+### Fixes
+
+* **yaml:** refuse long YAML base-60 numbers and record the Snyk exceptions ([#468](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/468)) ([59a7f0f](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/59a7f0f727f2edbc4d8dd5b2de8c5c717252de91))
+
+
+### Notes
+
+* **appsec-review:** pin AppSec Rules Pack 1.1.1 and baseline 0.10.0 ([#466](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/466)) ([4066a99](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/4066a992efef29851a9af650d03f3add23240b1b))
+* **deps:** bump Checkmarx/kics-github-action from 2.2.1 to 2.2.3 ([#465](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/465)) ([7532c06](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/7532c06c63ef6d11f300f4924cdc4f40883d37a2))
+* **deps:** bump step-security/harden-runner from 2.23.0 to 2.24.0 ([#464](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/464)) ([e9ea384](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/e9ea384bc4faca2fa854dceee2dac714929020a5))
+* **deps:** keep Dependabot to the hashed locks and apply the pending boto3, botocore and httpx bumps ([#469](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/469)) ([3e0c403](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/3e0c403628b3c0c0a058304aadde7b8aedc7ecb6))
+
 ## [10.0.39](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.38...v10.0.39) (2026-11-30)
 
 
