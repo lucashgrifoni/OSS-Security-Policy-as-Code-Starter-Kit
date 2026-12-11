@@ -9,6 +9,7 @@ from oss_policy_kit.application.input_limits import (
     MAX_CI_CONFIG_BYTES,
     overexpanded_reason,
     oversize_reason,
+    safe_load,
 )
 from oss_policy_kit.infrastructure.source_text import decode_source
 
@@ -46,7 +47,7 @@ def load_yaml_file(path: Path, *, max_bytes: int = MAX_CI_CONFIG_BYTES) -> Any:
     # helper honours a BOM and otherwise falls back to exactly the previous read, so nothing
     # reads worse than it did before.
     text = decode_source(path.read_bytes())
-    doc = cast(Any, yaml.safe_load(text))
+    doc = cast(Any, safe_load(text))
     reason = overexpanded_reason(doc, label=f"YAML file '{path.name}'")
     if reason is not None:
         raise yaml.YAMLError(reason)
