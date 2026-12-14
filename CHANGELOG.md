@@ -6,6 +6,16 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.42](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.41...v10.0.42) (2026-12-14)
+
+
+### Notes
+
+* **deps-dev:** bump ruff from 0.17.6 to 0.17.7 ([#475](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/475)) ([53dc420](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/53dc420198a10a44f00051b7fa744d545d68e53e))
+* **deps:** bump appsec-rules-pack from 1.1.1 to 1.3.0 ([#479](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/479)) ([41da4c7](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/41da4c73a0f2aebbddfee45bb812393c40350d7e))
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.2 ([#477](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/477)) ([9eb6ce6](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/9eb6ce6432d20cc811c503daa35170dcde7043c0))
+* **deps:** bump the codeql-action group with 4 updates ([#476](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/476)) ([f4ea4d8](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/f4ea4d866514ba43785769fa6467042905bc2cca))
+
 ## [10.0.41](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.40...v10.0.41) (2026-12-11)
 
 
