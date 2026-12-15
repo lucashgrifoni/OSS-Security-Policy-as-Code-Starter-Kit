@@ -6,6 +6,13 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.43](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.42...v10.0.43) (2026-12-15)
+
+
+### Fixes
+
+* **container:** pin the rebuilt base image that carries the glibc, zlib and libzstd fixes ([#482](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/482)) ([af8e220](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/af8e2208d37355c8c5ffba0dc6a6281da2c62a9c)), closes [#481](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/481)
+
 ## [10.0.42](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.41...v10.0.42) (2026-12-14)
 
 
