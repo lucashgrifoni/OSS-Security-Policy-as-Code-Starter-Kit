@@ -451,6 +451,10 @@ jobs:
       # pip CVEs. The pin moved again. The published 10.0.30 image already carried both fixed
       # versions through `apt-get upgrade`, so this closes alerts, not exposure.
       #
+      # Again on 2026-12-15 (#481): the 3.15 tag rebuilt on 2026-12-09 cleared the glibc,
+      # zlib and libzstd findings, 48 down to 34 at these severities. The published 10.0.42
+      # image had none of them, for the same reason; see SECURITY.md.
+      #
       # Neither set reaches the published image, by two different routes: the runtime stage
       # uninstalls pip from both interpreters, and `apt-get upgrade` takes `libpcre2-8-0` to
       # `10.42-1+deb12u1` -- the fixed version named by all six advisories, the five new ones
