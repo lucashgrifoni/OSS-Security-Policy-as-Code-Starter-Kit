@@ -6,6 +6,13 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.44](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.43...v10.0.44) (2026-12-16)
+
+
+### Fixes
+
+* **evidence:** report oversized branch-protection evidence as too large; fix three guide steps ([#485](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/485)) ([cdaf67d](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/cdaf67d7474c220f39ada8917c7eb3cf88a4ff5f))
+
 ## [10.0.43](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.42...v10.0.43) (2026-12-15)
 
 
