@@ -33,12 +33,17 @@ which is the repository this tutorial is written for -- is detected as `unknown`
 `init` then writes only `oss-policy-kit.yaml` and prints a note saying it skipped the
 other two. Naming the platform is what makes the evidence stubs and the workflow appear.
 
-Before committing, inspect the generated files:
+Before committing, inspect the generated files. They are new and untracked, so a plain
+`git diff` shows nothing; mark them with `--intent-to-add` first, which records the paths
+without staging their content:
 
 ```bash
 git status
+git add --intent-to-add oss-policy-kit.yaml .github/workflows/oss-policy-check.yml
 git diff -- oss-policy-kit.yaml .github/workflows/oss-policy-check.yml
 ```
+
+Opening the files in your editor works just as well.
 
 ## Step 3 - First evaluation (1 min)
 

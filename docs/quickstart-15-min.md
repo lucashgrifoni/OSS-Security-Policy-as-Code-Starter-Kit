@@ -77,15 +77,17 @@ oss-policy-kit evaluate \
   --summary-only
 ```
 
-Open `./out/my-repo/evaluation-report.md` in any Markdown viewer.
-
-Three pieces of output matter at this point:
+Three pieces of the terminal summary matter at this point:
 
 - **`Outcome:`** line — quick pass / fail / manual-review counts.
 - **`Top gaps:`** block — the highest-weight controls that did not
   pass, with a one-line remediation hint each.
 - **`Suggested next step:`** line — the single action with the largest
   payoff against this profile.
+
+The full report is in `./out/my-repo/evaluation-report.md`; open it in any Markdown viewer. It
+does not repeat those three lines: its `Summary` section has the counts, and `Recommended next
+actions` under `Prioritization` has the gaps to work on first.
 
 ## 5. Choose a profile that fits (2 minutes)
 
@@ -106,6 +108,7 @@ Some failing controls are intentional. Document them in a waiver file
 so the gap stays explicit:
 
 ```bash
+mkdir -p ./my-repo/waivers
 cp templates/waivers/waivers.yaml ./my-repo/waivers/waivers.yaml
 # edit with owner, justification, expires_at
 oss-policy-kit evaluate \
@@ -114,6 +117,9 @@ oss-policy-kit evaluate \
   --waivers ./my-repo/waivers/waivers.yaml \
   --output-dir ./out/my-repo
 ```
+
+A cloned repository usually has no `waivers/` folder, so create it first. If it already has
+a `waivers.yaml`, edit that one instead of copying the template over it.
 
 Waiver tracking itself is a control (`GOV-WAIV-014`): the report will
 list each applied waiver, its owner, and its expiry date.
