@@ -12,6 +12,7 @@ from oss_policy_kit.application.evaluators import (
     _parse_branch_protection_evidence,
     eval_plat_brprot_015,
 )
+from oss_policy_kit.application.input_limits import MAX_EVIDENCE_BYTES
 from oss_policy_kit.domain.models import ControlStatus
 from oss_policy_kit.infrastructure.aws_ci_parser import AwsCiAnalysis
 from oss_policy_kit.infrastructure.azure_pipeline_parser import AzurePipelineAnalysis
@@ -147,3 +148,42 @@ def test_branch_protection_false_flag_is_self_attested_with_gap_list(tmp_path: P
     out = _parse_branch_protection_evidence(p)
     assert out.status == ControlStatus.FAIL
     assert "dismiss_stale_reviews" in out.reason
+
+
+def _valid_evidence() -> bytes:
+    return json.dumps(
+        {
+            "schema_version": "branch-protection/v1",
+            "attested_at": "2026-04-01",
+            "attested_by": "test-user",
+            "branch": "main",
+            "protections": {
+                "require_pull_request_reviews": True,
+                "dismiss_stale_reviews": True,
+                "require_status_checks": True,
+                "enforce_admins": True,
+                "restrict_force_push": True,
+            },
+        }
+    ).encode("utf-8")
+
+
+def test_branch_protection_evidence_at_the_ceiling_is_still_read(tmp_path: Path) -> None:
+    p = tmp_path / "branch-protection.json"
+    p.write_bytes(_valid_evidence().ljust(MAX_EVIDENCE_BYTES, b" "))
+
+    assert _parse_branch_protection_evidence(p).status == ControlStatus.PASS
+
+
+def test_branch_protection_evidence_over_the_ceiling_says_it_is_too_large(tmp_path: Path) -> None:
+    """A valid object one byte over 5 MiB used to be reported as a non-object root."""
+
+    p = tmp_path / "branch-protection.json"
+    p.write_bytes(_valid_evidence().ljust(MAX_EVIDENCE_BYTES + 1, b" "))
+
+    out = _parse_branch_protection_evidence(p)
+
+    assert out.status == ControlStatus.MANUAL_REVIEW_REQUIRED
+    assert f"exceeding the {MAX_EVIDENCE_BYTES}-byte limit" in out.reason
+    assert "JSON object" not in out.reason
+    assert str(tmp_path) not in out.reason

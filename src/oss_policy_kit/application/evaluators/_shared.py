@@ -52,6 +52,7 @@ from oss_policy_kit.application.evidence_placeholders import has_placeholder_val
 from oss_policy_kit.application.input_limits import (
     BAD_INPUT_ERRORS,
     MAX_CI_CONFIG_BYTES,
+    MAX_EVIDENCE_BYTES,
     MAX_JSON_DEPTH,
     MAX_SARIF_BYTES,
     bad_input_detail,
@@ -795,6 +796,21 @@ def _reusable_workflow_uses_from_strings(uses_values: list[str]) -> list[str]:
 
 def _parse_branch_protection_evidence(evidence: Path) -> EvalOutcome:
     """Validate and interpret a branch-protection evidence file."""
+    # `capped_evidence_text` returns "" past the ceiling, which parses as `null` and used to
+    # fall into the non-object branch below: a valid file one byte over 5 MiB was reported as
+    # "root must be a JSON object". Say what is actually wrong, as `validate_json_evidence` does.
+    oversize = oversize_reason(evidence, MAX_EVIDENCE_BYTES, label="Branch protection evidence")
+    if oversize is not None:
+        return EvalOutcome(
+            status=ControlStatus.MANUAL_REVIEW_REQUIRED,
+            reason=oversize,
+            remediation=(
+                "Keep .oss-policy-kit/evidence/branch-protection.json under the 5 MiB evidence "
+                "limit; regenerate it per the evidence schema."
+            ),
+            evidence_sources=[str(evidence.resolve())],
+            confidence="low",
+        )
     try:
         data = json.loads(capped_evidence_text(evidence) or "null")
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
