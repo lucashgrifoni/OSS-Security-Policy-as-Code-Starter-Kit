@@ -1,0 +1,12 @@
+# Trivy reads this file by default. Each entry is an accepted risk with an owner decision,
+# a reason, and an expiry; Trivy reports the finding again once `exp` passes.
+
+# CVE-2026-137201, node-semver ReDoS in range parsing (medium), published 2026-12-15.
+# Accepted by the maintainer on 2026-12-16 for 30 days. semver 7.5.2 ships inside the
+# snyk 1.1309.1 tarball (bundleDependencies, under global-agent), so neither the lockfile
+# nor an npm override can replace it, and 1.1309.1 is the newest Snyk CLI. The Snyk CLI
+# installs only in the Security CI job (tools/snyk-cli) and is not part of the wheel or
+# the container image. global-agent 3.0.0 calls semver only as
+# semver.gte(process.version, 'v11.7.0') and 'v10.0.0', so no outside input reaches the
+# range parser. Re-review when a Snyk CLI release bundles semver 7.8.6 or later, or at expiry.
+CVE-2026-137201 exp:2027-01-15
