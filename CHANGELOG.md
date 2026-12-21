@@ -6,6 +6,23 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.45](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.44...v10.0.45) (2026-12-21)
+
+
+### Fixes
+
+* **container:** refresh pinned python:3.15-slim-bookworm digest ([#496](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/496)) ([3384353](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/3384353c2362b9e550fc97237e971d0be1fce506))
+
+
+### Notes
+
+* **deps-dev:** bump ruff from 0.17.7 to 0.17.8 ([#489](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/489)) ([47038c7](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/47038c77c18e2998939e4c00edd6c436a4a29c5e))
+* **deps:** bump googleapis/release-please-action from 5.0.2 to 5.0.3 ([#494](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/494)) ([01e59da](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/01e59da0bc375e456cd8b840e1ed24d9df168d3e))
+* **deps:** bump python-hcl2 in /.github/requirements ([#492](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/492)) ([b54862a](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/b54862a0eeab2f6cf81c6c24bae860a3e9731f24))
+* **deps:** bump pyyaml from 6.0.4 to 6.0.5 in /.github/requirements ([#490](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/490)) ([160ced6](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/160ced6b710ddbe8182db6abcd627cb1d632dd4f))
+* **deps:** bump the codeql-action group with 4 updates ([#493](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/493)) ([c0a3306](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/c0a330635d20b781850197f435c18a4a7a954d55))
+* **deps:** bump typer from 0.29.3 to 0.29.5 in /.github/requirements ([#491](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/491)) ([977a12c](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/977a12c2cba666c07a8d80d99199ba98d4223cf7))
+
 ## [10.0.44](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.43...v10.0.44) (2026-12-16)
 
 
