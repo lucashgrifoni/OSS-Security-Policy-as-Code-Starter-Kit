@@ -33,13 +33,4 @@ ignore:
           yet. Same exposure as SNYK-PYTHON-HTTPX-23352778: optional collector extras,
           platform APIs over TLS, impact limited to the CLI process.
         expires: 2027-01-10T00:00:00.000Z
-  SNYK-PYTHON-PYYAML-23352466:
-    - '*':
-        reason: >-
-          Mitigated in code. PyYAML parses a long YAML base-60 number in quadratic time
-          (CVE-2026-142207) and has no fixed release yet. Every YAML read in the kit goes
-          through input_limits.KitSafeLoader, which refuses a base-60 number with 10 or
-          more ':' separators; a test keeps direct yaml.safe_load calls out of src/.
-          Remove this entry when a fixed PyYAML is pinned.
-        expires: 2027-03-11T00:00:00.000Z
 patch: {}
