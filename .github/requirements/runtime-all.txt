@@ -237,9 +237,9 @@ python-dateutil==2.9.0.post0 \
     --hash=sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3 \
     --hash=sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427
     # via botocore
-python-hcl2==8.2.0 \
-    --hash=sha256:00a213df1b33e4d69b607b2f0a6a0a21f2c0df2d69ad6a2cb3d5af468f17a087 \
-    --hash=sha256:88b615c2cea920090e4a8d869d8aa7ccb3658a9bd48e75a4b76fa6685e2ce657
+python-hcl2==8.3.0 \
+    --hash=sha256:082324756bd758880d95fc57ffd53e1d03b68668301d4ed069e05cafc1097392 \
+    --hash=sha256:486447baa7ac0a4c81b12f101e6770051fe787d06e139b54f0687de3d7fb422b
     # via -r runtime-all.in
 pyyaml==6.0.5 \
     --hash=sha256:00c1e74dbc5ce2b78be70ec547d311b31b7598f8eb5b0375a5925431f7e6e71b \
