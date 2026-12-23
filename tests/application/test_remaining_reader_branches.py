@@ -116,7 +116,8 @@ def test_runs_that_are_not_objects_are_counted_as_nothing(tmp_path: Path) -> Non
     path = _write(tmp_path, "zizmor.sarif.json", json.dumps({"runs": ["nope", 42, None]}))
     levels, error = _parse_sarif_findings(path)
 
-    assert error is None
+    assert error is not None
+    assert "a clean scan cannot be confirmed" in error
     assert levels == {"error": 0, "warning": 0, "note": 0, "none": 0}
 
 
@@ -132,7 +133,7 @@ def test_a_well_formed_run_beside_them_is_still_counted(tmp_path: Path) -> None:
     path = _write(tmp_path, "zizmor.sarif.json", json.dumps(doc))
     levels, error = _parse_sarif_findings(path)
 
-    assert error is None
+    assert error is not None
     assert levels is not None
     assert levels["error"] == 1
 
