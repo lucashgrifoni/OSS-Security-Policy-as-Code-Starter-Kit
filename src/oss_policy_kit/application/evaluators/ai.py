@@ -56,7 +56,7 @@ from oss_policy_kit.application.evaluators._shared import (
     contextlib,
     json,
 )
-from oss_policy_kit.application.evaluators_common import capped_evidence_text
+from oss_policy_kit.application.evaluators_common import capped_evidence_text, oversized_evidence_outcome
 
 
 def eval_llm_218a_po_001(ctx: EvalContext) -> EvalOutcome:
@@ -123,6 +123,9 @@ def eval_llm_218a_ps_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="medium",
         )
+    oversized = oversized_evidence_outcome(evidence, label="LLM release-integrity evidence")
+    if oversized is not None:
+        return oversized
     with contextlib.suppress(OSError, UnicodeDecodeError, json.JSONDecodeError):
         data = json.loads(capped_evidence_text(evidence) or "null")
         # Truthiness credited `model_sha: "x"` and `model_version: "TBD"`. The digest has to have
@@ -263,6 +266,11 @@ def eval_llm_218a_rv_001(ctx: EvalContext) -> EvalOutcome:
                 evidence_sources=[str(p.resolve())],
                 confidence="low",
             )
+    # After the walk, so a config that was read keeps the first word.
+    for p in candidates:
+        oversized = oversized_evidence_outcome(p, label="Dependency-update config")
+        if oversized is not None:
+            return oversized
     return EvalOutcome(
         status=ControlStatus.MANUAL_REVIEW_REQUIRED,
         reason="Dependency-update config does not explicitly reference an LLM SDK.",
@@ -783,6 +791,9 @@ def eval_mcp_tool_hash_001(ctx: EvalContext) -> EvalOutcome:
         return _mcp_na("tool-description hash")
     evidence = ctx.repo_root / ".oss-policy-kit" / "evidence" / "mcp-tool-descriptions.json"
     if evidence.is_file():
+        oversized = oversized_evidence_outcome(evidence, label="MCP tool-description evidence")
+        if oversized is not None:
+            return oversized
         with contextlib.suppress(OSError, UnicodeDecodeError, json.JSONDecodeError):
             data = json.loads(capped_evidence_text(evidence) or "null")
             text = json.dumps(data).lower() if data is not None else ""

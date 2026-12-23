@@ -39,7 +39,11 @@ from oss_policy_kit.application.evaluators._shared import (
 # in the governance family. Explicit cross-family import (governance does not import
 # back, so no cycle).
 from oss_policy_kit.application.evaluators.governance import eval_audit_stream_060
-from oss_policy_kit.application.evaluators_common import DOCKERFILE_SCAN_LIMIT, capped_evidence_text
+from oss_policy_kit.application.evaluators_common import (
+    DOCKERFILE_SCAN_LIMIT,
+    capped_evidence_text,
+    oversized_evidence_outcome,
+)
 from oss_policy_kit.application.input_limits import bad_input_detail
 
 _NO_ACTION_REQUIRED = "No action required."
@@ -354,6 +358,9 @@ def eval_worm_postinstall_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="high",
         )
+    oversized = oversized_evidence_outcome(pkg, label="Package manifest")
+    if oversized is not None:
+        return oversized
     with contextlib.suppress(OSError, UnicodeDecodeError, json.JSONDecodeError):
         data = json.loads(capped_evidence_text(pkg) or "null")
         if isinstance(data, dict):
@@ -710,6 +717,9 @@ def eval_sca_kev_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="medium",
         )
+    oversized = oversized_evidence_outcome(evidence, label="OSV-Scanner SARIF")
+    if oversized is not None:
+        return oversized
     scan = _scan_sarif_epss_kev(evidence)
     kev, err = scan.kev, scan.error
     if err is not None:
@@ -773,6 +783,9 @@ def eval_sca_epss_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="medium",
         )
+    oversized = oversized_evidence_outcome(evidence, label="OSV-Scanner SARIF")
+    if oversized is not None:
+        return oversized
     scan = _scan_sarif_epss_kev(evidence)
     high_epss, err = scan.high_epss, scan.error
     if err is not None:

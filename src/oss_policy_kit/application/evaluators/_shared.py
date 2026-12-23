@@ -33,6 +33,7 @@ from oss_policy_kit.application.evaluators_common import (
 from oss_policy_kit.application.evaluators_common import (
     as_mapping,
     capped_evidence_text,
+    oversized_evidence_outcome,
     strip_yaml_comments,
 )
 from oss_policy_kit.application.evaluators_common import (
@@ -3218,6 +3219,9 @@ def _load_ai_system_doc(ctx: EvalContext) -> tuple[dict[str, Any] | None, Path]:
 
 def _annex_iv_section(ctx: EvalContext, field: str, label: str, remediation: str) -> EvalOutcome:
     data, p = _load_ai_system_doc(ctx)
+    oversized = oversized_evidence_outcome(p, label="AI system documentation")
+    if oversized is not None:
+        return oversized
     if data is None:
         return EvalOutcome(
             status=ControlStatus.MANUAL_REVIEW_REQUIRED,
