@@ -16,8 +16,8 @@ from oss_policy_kit.application.evaluators._shared import (
     insights_self_attested_outcome,
     json,
 )
-from oss_policy_kit.application.evaluators_common import capped_evidence_text, oversized_evidence_outcome
-from oss_policy_kit.application.input_limits import MAX_SARIF_BYTES
+from oss_policy_kit.application.evaluators_common import as_mapping, capped_evidence_text, oversized_evidence_outcome
+from oss_policy_kit.application.input_limits import BAD_INPUT_ERRORS, MAX_SARIF_BYTES
 
 
 def eval_cra_art13_sbd_001(ctx: EvalContext) -> EvalOutcome:
@@ -350,13 +350,29 @@ def eval_cisa_sbd_cve_003(ctx: EvalContext) -> EvalOutcome:
     )
 
 
+def _secret_findings(sarif: object) -> int | None:
+    """Count the findings in a gitleaks SARIF, or None when it does not hold the results of a scan.
+
+    A run with no ``results`` key did not report what it found, which is not the same as finding
+    nothing. ``null`` is a clean scan: gitleaks 8.0 and 8.2 write it where 8.10 and later write ``[]``.
+    """
+    runs = as_mapping(sarif).get("runs")
+    if not isinstance(runs, list) or not runs:
+        return None
+    results = [as_mapping(run).get("results", "absent") for run in runs]
+    findings = sum(len(found) for found in results if isinstance(found, list))
+    if findings == 0 and not all(found is None or isinstance(found, list) for found in results):
+        return None
+    return findings
+
+
 def eval_cisa_sbd_secrets_005(ctx: EvalContext) -> EvalOutcome:
     """CISA-SBD-SECRETS-005: default-credential / hardcoded-secret hygiene (composed evidence).
 
     CISA Secure by Design Pledge — default-passwords goal. Composes the existing secret-scan
     evidence produced for SAST-GITLEAKS-069 (gitleaks SARIF); it does NOT re-scan. PASS when a
-    clean scan is evidenced, FAIL when the composed scan has findings, MANUAL_REVIEW when no
-    secret-scan evidence is present to compose.
+    clean scan is evidenced, FAIL when the composed scan has findings, MANUAL_REVIEW when there is
+    no secret-scan evidence to compose or the file does not hold the results of a scan.
     """
     evidence = ctx.repo_root / ".oss-policy-kit" / "evidence" / "sast" / "gitleaks.sarif.json"
     if not evidence.is_file():
@@ -370,31 +386,28 @@ def eval_cisa_sbd_secrets_005(ctx: EvalContext) -> EvalOutcome:
     oversized = oversized_evidence_outcome(evidence, label="Secret-scan SARIF", limit=MAX_SARIF_BYTES)
     if oversized is not None:
         return oversized
-    with contextlib.suppress(OSError, UnicodeDecodeError, json.JSONDecodeError):
-        data = json.loads(capped_evidence_text(evidence, limit=MAX_SARIF_BYTES) or "null")
-        if isinstance(data, dict):
-            findings = 0
-            for run in data.get("runs") or []:
-                if isinstance(run, dict) and isinstance(run.get("results"), list):
-                    findings += len(run["results"])
-            if findings > 0:
-                return EvalOutcome(
-                    status=ControlStatus.FAIL,
-                    reason=f"Composed secret-scan evidence reports {findings} secret finding(s) (default-cred risk).",
-                    remediation="Rotate and remove the exposed secrets, then re-run gitleaks until the SARIF is clean.",
-                    evidence_sources=[str(evidence.resolve())],
-                    confidence="high",
-                )
-            return EvalOutcome(
-                status=ControlStatus.PASS,
-                reason="Composed secret-scan evidence (gitleaks SARIF) reports no secret findings.",
-                remediation="Keep secret scanning in CI so the evidence stays current each release.",
-                evidence_sources=[str(evidence.resolve())],
-                confidence="medium",
-            )
+    findings = None
+    with contextlib.suppress(*BAD_INPUT_ERRORS):
+        findings = _secret_findings(json.loads(capped_evidence_text(evidence, limit=MAX_SARIF_BYTES)))
+    if findings:
+        return EvalOutcome(
+            status=ControlStatus.FAIL,
+            reason=f"Composed secret-scan evidence reports {findings} secret finding(s) (default-cred risk).",
+            remediation="Rotate and remove the exposed secrets, then re-run gitleaks until the SARIF is clean.",
+            evidence_sources=[str(evidence.resolve())],
+            confidence="high",
+        )
+    if findings == 0:
+        return EvalOutcome(
+            status=ControlStatus.PASS,
+            reason="Composed secret-scan evidence (gitleaks SARIF) reports no secret findings.",
+            remediation="Keep secret scanning in CI so the evidence stays current each release.",
+            evidence_sources=[str(evidence.resolve())],
+            confidence="medium",
+        )
     return EvalOutcome(
         status=ControlStatus.MANUAL_REVIEW_REQUIRED,
-        reason="Secret-scan evidence present but could not be parsed as gitleaks SARIF JSON.",
+        reason="Secret-scan evidence present but it could not be read as the results of a gitleaks scan.",
         remediation="Regenerate gitleaks.sarif.json with `gitleaks detect --report-format sarif`.",
         evidence_sources=[str(evidence.resolve())],
         confidence="low",

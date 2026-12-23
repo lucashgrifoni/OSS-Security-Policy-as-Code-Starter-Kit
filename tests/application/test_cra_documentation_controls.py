@@ -160,20 +160,47 @@ def test_secret_findings_fail_the_default_credential_control(tmp_path: Path) -> 
     assert "2 secret finding" in outcome.reason
 
 
-def test_a_clean_secret_scan_does_not_fail(tmp_path: Path) -> None:
-    _sarif(tmp_path, {"runs": [{"results": []}]})
-    assert cra.eval_cisa_sbd_secrets_005(_ctx(tmp_path)).status is not ControlStatus.FAIL
+@pytest.mark.parametrize("results", [[], None], ids=["empty-list", "null"])
+def test_a_clean_secret_scan_passes(results: list[object] | None, tmp_path: Path) -> None:
+    """gitleaks 8.0 and 8.2 write ``null`` for a clean scan; 8.10 and later write ``[]``."""
+
+    _sarif(tmp_path, {"runs": [{"results": results}]})
+    assert cra.eval_cisa_sbd_secrets_005(_ctx(tmp_path)).status is ControlStatus.PASS
 
 
 @pytest.mark.parametrize(
     "payload",
-    ['["not", "a", "sarif"]', '{"runs": "not-a-list"}', '{"runs": [{"results": "not-a-list"}]}', "{ broken"],
+    [
+        '["not", "a", "sarif"]',
+        "{ broken",
+        "{}",
+        '{"status": "ok"}',
+        '{"runs": null}',
+        '{"runs": []}',
+        '{"runs": 5}',
+        '{"runs": "not-a-list"}',
+        '{"runs": {"results": [{"ruleId": "aws-key"}]}}',
+        '{"runs": ["not-a-run"]}',
+        '{"runs": [{"tool": {}}]}',
+        '{"runs": [{"results": "not-a-list"}]}',
+        '{"runs": [{"results": []}, {"tool": {}}]}',
+        '{"runs": ' + "[" * 100_000 + "]" * 100_000 + "}",
+        '{"runs": [], "x": ' + "9" * 5_000 + "}",
+    ],
+    ids=lambda payload: payload[:40],
 )
-def test_secret_evidence_of_the_wrong_shape_is_not_read_as_clean(payload: str, tmp_path: Path) -> None:
+def test_secret_evidence_without_the_results_of_a_scan_asks_a_human(payload: str, tmp_path: Path) -> None:
     """A shape the reader cannot count is unknown, and unknown must not be reported as zero."""
 
     _sarif(tmp_path, payload)
-    assert cra.eval_cisa_sbd_secrets_005(_ctx(tmp_path)).status is not ControlStatus.FAIL
+    outcome = cra.eval_cisa_sbd_secrets_005(_ctx(tmp_path))
+    assert outcome.status is ControlStatus.MANUAL_REVIEW_REQUIRED
+    assert outcome.evidence_sources
+
+
+def test_a_secret_finding_fails_beside_a_run_without_results(tmp_path: Path) -> None:
+    _sarif(tmp_path, {"runs": [{"tool": {}}, {"results": [{"ruleId": "aws-key"}]}]})
+    assert cra.eval_cisa_sbd_secrets_005(_ctx(tmp_path)).status is ControlStatus.FAIL
 
 
 def test_no_secret_evidence_at_all_asks_a_human(tmp_path: Path) -> None:
