@@ -6,6 +6,23 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.46](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.45...v10.0.46) (2026-12-23)
+
+
+### Fixes
+
+* **evidence:** ask for review when a scanner SARIF holds no scan results ([#507](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/507)) ([417d5e1](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/417d5e1f01e68c85706757fa49ff74ac1707964b))
+* **evidence:** ask for review when the gitleaks file holds no scan results ([#506](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/506)) ([4937ba7](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/4937ba72b2936302042c070a75ec9013215aa315))
+* **evidence:** read SARIF up to the documented 20 MiB in three controls ([#505](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/505)) ([973d63c](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/973d63cf2fc06ef66cb83136c7fa00f325438f9c))
+* **evidence:** say an evidence file is too large instead of broken or missing ([#504](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/504)) ([e725738](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/e7257385e808e62e947504d98e3dd2594ee8d64b))
+
+
+### Notes
+
+* **deps:** bump docutils from 0.23 to 0.23.2 in /.github/requirements ([#500](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/500)) ([70c3b5d](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/70c3b5d35960563abaf27e639904c9508eceb363))
+* **deps:** bump semgrep from 1.187.0 to 1.190.0 in /.github/requirements ([#503](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/503)) ([c05c34e](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/c05c34e475fa27d26d90ecc647e8b038b1574453))
+* **security:** record the wcmatch CVE-2026-141598 dismissal in the Semgrep lock note ([#502](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/502)) ([d16e156](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/d16e15666863d5484ffbfba576fdcfb203727f3c))
+
 ## [10.0.45](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.44...v10.0.45) (2026-12-21)
 
 
