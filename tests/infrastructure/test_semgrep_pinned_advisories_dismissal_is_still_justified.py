@@ -1,8 +1,9 @@
-"""The SECURITY.md dismissal of three Semgrep-pinned packages must not outlive its reason.
+"""The SECURITY.md dismissal of two Semgrep-pinned packages must not outlive its reason.
 
 On 2026-11-23 sixteen Dependabot alerts against `mcp`, `opentelemetry-api` and `wcmatch`
-were dismissed as tolerable risk, because `semgrep 1.186.0` pins all three below their
-fixed versions and there is no upgrade to take. SECURITY.md records the reasoning and the
+were dismissed as tolerable risk, because `semgrep 1.186.0` pinned all three below their
+fixed versions and there was no upgrade to take. `semgrep 1.190.0` requires a fixed
+`opentelemetry-api`, so only `mcp` and `wcmatch` remain. SECURITY.md records the reasoning and the
 review condition: once Semgrep relaxes a pin, regenerate the lock and the alerts close.
 
 That condition is a sentence, and nobody regenerating `semgrep.txt` has a reason to read
@@ -23,12 +24,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SEMGREP_PINS = _REPO_ROOT / ".github" / "requirements" / "semgrep.txt"
 _SECURITY_MD = _REPO_ROOT / "SECURITY.md"
 
-_PARAGRAPH_MARKER = "Dependabot alerts on `mcp`, `opentelemetry-api` and `wcmatch` in the Semgrep lock"
+_PARAGRAPH_MARKER = "Dependabot alerts on `mcp` and `wcmatch` in the Semgrep lock"
 
 #: Fixed versions named by the dismissed advisories (highest fix per package).
 _FIXED_IN = {
     "mcp": (1, 30, 0),
-    "opentelemetry-api": (1, 45, 2),
     "wcmatch": (13, 0),
 }
 
