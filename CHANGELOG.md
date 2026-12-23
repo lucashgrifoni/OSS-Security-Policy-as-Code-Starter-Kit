@@ -6,6 +6,13 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.47](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.46...v10.0.47) (2026-12-23)
+
+
+### Fixes
+
+* **evidence:** fail on OSV-Scanner vulnerabilities scored 7.0 or more ([#509](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/509)) ([41c0dd3](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/41c0dd36719fcd1cfe49c8530e0cd3cbc73e4057))
+
 ## [10.0.46](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.45...v10.0.46) (2026-12-23)
 
 
