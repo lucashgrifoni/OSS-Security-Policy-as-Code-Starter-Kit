@@ -33,6 +33,7 @@ from oss_policy_kit.application.evaluators._shared import (
     unchecked_workflows_note,
 )
 from oss_policy_kit.application.evaluators_common import capped_evidence_text
+from oss_policy_kit.application.input_limits import MAX_EVIDENCE_BYTES, oversize_reason
 
 _GITHUB_DIR = ".github"
 _KIT_DIR = ".oss-policy-kit"
@@ -439,6 +440,8 @@ def eval_gh_prov_023(ctx: EvalContext) -> EvalOutcome:
                 confidence="high",
                 evidence_collection_method=EvidenceCollectionMethod.LIVE,
             )
+        # The PASS rests on the workflow, so a refused evidence file is a warning beside it.
+        oversize = oversize_reason(evidence_path, MAX_EVIDENCE_BYTES, label="Provenance evidence")
         return EvalOutcome(
             status=ControlStatus.PASS,
             reason=(
@@ -453,7 +456,7 @@ def eval_gh_prov_023(ctx: EvalContext) -> EvalOutcome:
             ),
             evidence_sources=[str(p.resolve()) for p in ctx.workflows.workflow_paths],
             confidence="low",
-            operational_warnings=(_KEYWORD_CI_SIGNAL_WARN,),
+            operational_warnings=(_KEYWORD_CI_SIGNAL_WARN, *([oversize] if oversize else [])),
         )
     return EvalOutcome(
         status=ControlStatus.FAIL,

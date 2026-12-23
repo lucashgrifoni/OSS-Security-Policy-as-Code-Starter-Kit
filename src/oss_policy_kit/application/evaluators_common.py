@@ -120,6 +120,9 @@ def read_scanner_evidence(
             confidence="low",
         )
 
+    oversized = oversized_evidence_outcome(evidence, label=f"{label} evidence")
+    if oversized is not None:
+        return oversized
     regenerate = f"Re-run `{regenerate_cmd}` to regenerate the evidence file."
     try:
         data = json.loads(capped_evidence_text(evidence) or "null")
@@ -190,6 +193,26 @@ def capped_evidence_text(path: Path, *, label: str = "Evidence") -> str:
     if oversize_reason(path, MAX_EVIDENCE_BYTES, label=label) is not None:
         return ""
     return path.read_text(encoding="utf-8-sig")
+
+
+def oversized_evidence_outcome(path: Path, *, label: str = "Evidence") -> EvalOutcome | None:
+    """The outcome that names the size of a file past ``MAX_EVIDENCE_BYTES``, or None below it.
+
+    ``capped_evidence_text`` reads such a file as empty, and a reader that parses the result
+    describes an empty document instead: "missing required fields", "unparseable", "no evidence".
+    That sends the operator to repair a file that may be valid.
+    """
+
+    oversize = oversize_reason(path, MAX_EVIDENCE_BYTES, label=label)
+    if oversize is None:
+        return None
+    return EvalOutcome(
+        status=ControlStatus.MANUAL_REVIEW_REQUIRED,
+        reason=oversize,
+        remediation=f"Keep {path.name} under the {MAX_EVIDENCE_BYTES // (1024 * 1024)} MiB limit and evaluate again.",
+        evidence_sources=[str(path.resolve())],
+        confidence="low",
+    )
 
 
 def validate_json_evidence(

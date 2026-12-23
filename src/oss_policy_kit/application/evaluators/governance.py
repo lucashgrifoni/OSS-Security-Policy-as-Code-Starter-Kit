@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 from oss_policy_kit.application.evaluators._shared import (
@@ -62,7 +63,11 @@ from oss_policy_kit.application.evaluators._shared import (
     read_repo_text,
     unread_candidates_outcome,
 )
-from oss_policy_kit.application.evaluators_common import capped_evidence_text, strip_yaml_comments
+from oss_policy_kit.application.evaluators_common import (
+    capped_evidence_text,
+    oversized_evidence_outcome,
+    strip_yaml_comments,
+)
 from oss_policy_kit.application.input_limits import bad_input_detail
 from oss_policy_kit.domain.models import utc_now
 
@@ -71,6 +76,7 @@ _KIT_DIR = ".oss-policy-kit"
 _NO_ACTION_REQUIRED = "No action required."
 _NO_GH_WORKFLOWS_REASON = "No GitHub Actions workflows present."
 _WAIVERS_YAML = "waivers.yaml"
+_SBOM_EVIDENCE_NAMES = ("azure-sbom-artifact.json", "aws-sbom-artifact.json")
 
 
 def eval_gov_sec_001(ctx: EvalContext) -> EvalOutcome:
@@ -488,6 +494,11 @@ def eval_gov_evidfresh_054(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[str(evid_root.resolve())],
             confidence="medium",
         )
+    # After the stale check: naming a file the kit refused must not soften a FAIL another one earned.
+    for path in json_files:
+        oversized = oversized_evidence_outcome(path)
+        if oversized is not None:
+            return oversized
     if undated:
         preview = ", ".join(sorted(undated)[:5])
         return EvalOutcome(
@@ -933,7 +944,7 @@ def _sbom_format_from_evidence(ctx: EvalContext) -> tuple[EvalOutcome | None, Ev
     """
 
     unusable: list[EvalOutcome] = []
-    for evid_name in ("azure-sbom-artifact.json", "aws-sbom-artifact.json"):
+    for evid_name in _SBOM_EVIDENCE_NAMES:
         evid = ctx.repo_root / _KIT_DIR / "evidence" / evid_name
         data = _read_evidence_json(evid)
         fmt = _declared_sbom_format(data)
@@ -1070,6 +1081,10 @@ def eval_build_sbom_qual_003(ctx: EvalContext) -> EvalOutcome:
     ci_outcome = _sbom_ci_signal(ctx)
     if ci_outcome is not None:
         return ci_outcome
+    for evid_name in _SBOM_EVIDENCE_NAMES:
+        oversized = oversized_evidence_outcome(ctx.repo_root / _KIT_DIR / "evidence" / evid_name, label="SBOM evidence")
+        if oversized is not None:
+            return replace(oversized, status=ControlStatus.FAIL)
     return EvalOutcome(
         status=ControlStatus.FAIL,
         reason="No SBOM file or format evidence found in the repository.",
@@ -1774,6 +1789,9 @@ def eval_osps_scorecard_v6_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="medium",
         )
+    oversized = oversized_evidence_outcome(evidence, label="Scorecard OSPS evidence")
+    if oversized is not None:
+        return oversized
     with contextlib.suppress(OSError, UnicodeDecodeError, json.JSONDecodeError):
         data = json.loads(capped_evidence_text(evidence) or "null")
         if isinstance(data, dict):
