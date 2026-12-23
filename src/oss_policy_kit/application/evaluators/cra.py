@@ -10,6 +10,7 @@ from oss_policy_kit.application.evaluators._shared import (
     _has_content,
     _holds_a_non_empty_file,
     _read_first_existing,
+    _sarif_runs_hold_results,
     _scan_readme_for_section,
     capped_repo_text,
     contextlib,
@@ -351,19 +352,13 @@ def eval_cisa_sbd_cve_003(ctx: EvalContext) -> EvalOutcome:
 
 
 def _secret_findings(sarif: object) -> int | None:
-    """Count the findings in a gitleaks SARIF, or None when it does not hold the results of a scan.
-
-    A run with no ``results`` key did not report what it found, which is not the same as finding
-    nothing. ``null`` is a clean scan: gitleaks 8.0 and 8.2 write it where 8.10 and later write ``[]``.
-    """
+    """Count the findings in a gitleaks SARIF, or None when it does not hold the results of a scan."""
     runs = as_mapping(sarif).get("runs")
-    if not isinstance(runs, list) or not runs:
+    if not isinstance(runs, list):
         return None
-    results = [as_mapping(run).get("results", "absent") for run in runs]
+    results = [as_mapping(run).get("results") for run in runs]
     findings = sum(len(found) for found in results if isinstance(found, list))
-    if findings == 0 and not all(found is None or isinstance(found, list) for found in results):
-        return None
-    return findings
+    return findings if findings or _sarif_runs_hold_results(runs) else None
 
 
 def eval_cisa_sbd_secrets_005(ctx: EvalContext) -> EvalOutcome:

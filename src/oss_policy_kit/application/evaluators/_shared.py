@@ -1617,7 +1617,7 @@ def _load_sarif_runs(sarif_path: Path) -> tuple[list[Any] | None, str | None]:
     if oversize is not None:
         return None, oversize
     try:
-        raw = sarif_path.read_text(encoding="utf-8")
+        raw = sarif_path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         return None, f"Could not read SARIF file: {bad_input_detail(exc)}."
     except UnicodeDecodeError as exc:
@@ -1626,7 +1626,7 @@ def _load_sarif_runs(sarif_path: Path) -> tuple[list[Any] | None, str | None]:
         return None, "Could not parse SARIF JSON: document is too deeply nested."
     try:
         doc = json.loads(raw)
-    except json.JSONDecodeError as exc:
+    except ValueError as exc:
         return None, f"Could not parse SARIF JSON: {bad_input_detail(exc)}."
     except RecursionError:
         return None, "Could not parse SARIF JSON: document is too deeply nested."
@@ -1692,11 +1692,29 @@ def _count_sarif_run(run: dict[str, Any], rule_levels: dict[str, str], counts: d
         counts[level] += 1
 
 
+def _sarif_runs_hold_results(runs: list[Any]) -> bool:
+    """True when every run says what its scan found.
+
+    A run with no ``results`` did not report what it found, which is not the same as finding
+    nothing. ``null`` is a clean scan: gitleaks 8.0 and 8.2 write it where 8.10 and later write ``[]``.
+    """
+
+    results = [as_mapping(run).get("results", "absent") for run in runs]
+    return bool(runs) and all(
+        found is None or (isinstance(found, list) and all(isinstance(result, dict) for result in found))
+        for found in results
+    )
+
+
 def _parse_sarif_findings(
     sarif_path: Path,
 ) -> tuple[dict[str, int] | None, str | None]:
     """Return ({"error": int, "warning": int, "note": int, "none": int}, None)
     on success, or (None, error_message) on parse failure.
+
+    A file that parses but does not hold the results of every run returns both: the
+    findings that could be counted still block, and the message says why a count of
+    zero is not a clean scan.
 
     SARIF 2.1.0 result-level levels are: error, warning, note, none. When a
     result omits ``level``, the rule's ``defaultConfiguration.level`` applies
@@ -1710,6 +1728,8 @@ def _parse_sarif_findings(
     for run in runs:
         if isinstance(run, dict):
             _count_sarif_run(run, _sarif_rule_levels(run), counts)
+    if not _sarif_runs_hold_results(runs):
+        return counts, "SARIF has no scan results, or has a run without them, so a clean scan cannot be confirmed."
     return counts, None
 
 
@@ -1727,7 +1747,8 @@ def _eval_sarif_adapter(
     Returns:
 
     - ``manual-review-required`` if the evidence file is missing.
-    - ``manual-review-required`` if SARIF parsing fails.
+    - ``manual-review-required`` if SARIF parsing fails, or if nothing blocks and
+      the file does not hold the results of every run.
     - ``fail`` if ``fail_on_error`` and there is at least one ``error``-level
       finding (or any finding when ``fail_on_warning=True``).
     - ``pass`` otherwise, surfacing the counts in ``reason``.
@@ -1745,7 +1766,7 @@ def _eval_sarif_adapter(
             confidence="medium",
         )
     counts, err = _parse_sarif_findings(evidence)
-    if err is not None or counts is None:
+    if counts is None:
         return EvalOutcome(
             status=ControlStatus.MANUAL_REVIEW_REQUIRED,
             reason=err or f"{tool_name} SARIF parse failed.",
@@ -1778,6 +1799,14 @@ def _eval_sarif_adapter(
             evidence_sources=[str(evidence.resolve())],
             confidence="high",
             evidence_collection_method=EvidenceCollectionMethod.MANUAL,
+        )
+    if err is not None:
+        return EvalOutcome(
+            status=ControlStatus.MANUAL_REVIEW_REQUIRED,
+            reason=f"{tool_name} {err}",
+            remediation=f"Re-run a current version of {tool_name} and re-attach its SARIF to {evidence_relpath}.",
+            evidence_sources=[str(evidence.resolve())],
+            confidence="low",
         )
     return EvalOutcome(
         status=ControlStatus.PASS,
@@ -1840,7 +1869,7 @@ def _parse_zizmor_severity_properties(
     if oversize is not None:
         return None, oversize
     try:
-        raw = sarif_path.read_text(encoding="utf-8")
+        raw = sarif_path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         return None, f"Could not read SARIF file: {bad_input_detail(exc)}."
     try:
@@ -3705,6 +3734,7 @@ __all__ = [
     "_reusable_workflow_uses_from_strings",
     "_rulesets_schema",
     "_runner_groups_schema",
+    "_sarif_runs_hold_results",
     "_sbom_artifact_digest_strings",
     "_scan_for_llm_sdks",
     "_scan_gitlab_pipelines",

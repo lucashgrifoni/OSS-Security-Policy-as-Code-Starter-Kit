@@ -61,6 +61,7 @@ python -P -m oss_policy_kit emit-vex \
 ## Caveats
 
 - **The kit does not run the scanners.** It only grades their SARIF output. If your CI does not run zizmor / poutine / OSV-Scanner / Gitleaks, the adapter controls return `manual-review-required` rather than silently pass.
+- **A file without scan results is not a clean scan.** When nothing in it blocks and a SARIF run has no `results`, the adapter controls return `manual-review-required`. OSV-Scanner 2.1.0 leaves `results` out of a clean report; use another version.
 - **SARIF severity drives the gate, not the rule ID.** Adopters who want a per-rule allowlist should manage that in their scanner config (e.g. `.zizmor.yml`, `osv-scanner.toml`), not at the kit level.
 - **Gitleaks is zero-tolerance.** Even `warning`-level findings block. This is deliberate — a secret leak warning is operationally identical to an error.
 - **`SAST-OSV-068` does not reproduce the OSV-Scanner reachability decision.** It grades the SARIF severity as reported. Use OSV-Scanner v2+ (`--call-analysis`) if you want reachability to enter the gate decision.

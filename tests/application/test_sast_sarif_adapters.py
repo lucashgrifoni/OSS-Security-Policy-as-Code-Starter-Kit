@@ -198,6 +198,62 @@ def test_adapter_manual_review_on_malformed_sarif(fn, filename, name, tmp_path: 
     assert out.status == ControlStatus.MANUAL_REVIEW_REQUIRED
 
 
+# --- Files that do not hold the results of a scan ---------------------------
+
+_NOT_THE_RESULTS_OF_A_SCAN = {
+    "only a declared schema": {"$schema": "https://example.test/sarif-schema-2.1.0.json"},
+    "null runs": {"runs": None},
+    "no runs": {"runs": []},
+    "a run that is not an object": {"runs": ["x"]},
+    "a run without results": {"runs": [{"tool": {"driver": {"name": "scanner"}}}]},
+    "results that are not a list": {"runs": [{"results": {"a": {"level": "error"}}}]},
+    "a result that is not an object": {"runs": [{"results": ["x"]}]},
+    "a clean run beside one without results": {"runs": [{"results": []}, {"tool": {}}]},
+}
+
+
+@pytest.mark.parametrize("payload", list(_NOT_THE_RESULTS_OF_A_SCAN.values()), ids=[*_NOT_THE_RESULTS_OF_A_SCAN])
+@pytest.mark.parametrize("fn, filename, name", _ADAPTERS, ids=lambda x: getattr(x, "__name__", str(x)))
+def test_adapter_asks_a_human_without_the_results_of_a_scan(fn, filename, name, payload, tmp_path: Path) -> None:
+    _write_sarif(tmp_path, filename, payload)
+    out = fn(_ctx(tmp_path))
+    assert out.status == ControlStatus.MANUAL_REVIEW_REQUIRED
+    assert name in out.reason
+
+
+@pytest.mark.parametrize("fn, filename, name", _ADAPTERS, ids=lambda x: getattr(x, "__name__", str(x)))
+def test_adapter_passes_on_null_results(fn, filename, name, tmp_path: Path) -> None:
+    """gitleaks 8.0 and 8.2 write ``null`` for a clean scan, where later versions write ``[]``."""
+    _write_sarif(tmp_path, filename, {"runs": [{"results": None}]})
+    assert fn(_ctx(tmp_path)).status == ControlStatus.PASS
+
+
+@pytest.mark.parametrize("fn, filename, name", _ADAPTERS, ids=lambda x: getattr(x, "__name__", str(x)))
+def test_adapter_fails_on_an_error_beside_a_run_without_results(fn, filename, name, tmp_path: Path) -> None:
+    _write_sarif(tmp_path, filename, {"runs": [{"tool": {}}, *_sarif(errors=1)["runs"]]})
+    assert fn(_ctx(tmp_path)).status == ControlStatus.FAIL
+
+
+@pytest.mark.parametrize("fn, filename, name", _ADAPTERS, ids=lambda x: getattr(x, "__name__", str(x)))
+def test_a_warning_does_not_vouch_for_a_run_without_results(fn, filename, name, tmp_path: Path) -> None:
+    """A warning blocks only gitleaks; for the others the unread run still needs a human."""
+    _write_sarif(tmp_path, filename, {"runs": [{"tool": {}}, *_sarif(warnings=1)["runs"]]})
+    expected = ControlStatus.FAIL if name == "gitleaks" else ControlStatus.MANUAL_REVIEW_REQUIRED
+    assert fn(_ctx(tmp_path)).status == expected
+
+
+@pytest.mark.parametrize("fn, filename, name", _ADAPTERS, ids=lambda x: getattr(x, "__name__", str(x)))
+def test_adapter_reads_a_file_with_a_byte_order_mark(fn, filename, name, tmp_path: Path) -> None:
+    _write_sarif(tmp_path, filename, {}).write_text(json.dumps(_sarif()), encoding="utf-8-sig")
+    assert fn(_ctx(tmp_path)).status == ControlStatus.PASS
+
+
+@pytest.mark.parametrize("fn, filename, name", _ADAPTERS, ids=lambda x: getattr(x, "__name__", str(x)))
+def test_adapter_asks_a_human_about_an_integer_too_long_to_parse(fn, filename, name, tmp_path: Path) -> None:
+    _write_sarif(tmp_path, filename, {}).write_text('{"runs": [], "x": ' + "9" * 5_000 + "}", encoding="utf-8")
+    assert fn(_ctx(tmp_path)).status == ControlStatus.MANUAL_REVIEW_REQUIRED
+
+
 # --- O-11: zizmor severity-properties extension -----------------------------
 
 _FIXTURE_ZIZMOR_PROPS = (
@@ -281,6 +337,12 @@ def test_zizmor_adapter_surfaces_severity_properties_in_reason(tmp_path: Path) -
     # Zero buckets are suppressed.
     assert "informational=" not in out.reason
     assert "unknown=" not in out.reason
+
+
+def test_zizmor_severity_properties_survive_a_byte_order_mark(tmp_path: Path) -> None:
+    target = _write_sarif(tmp_path, "zizmor.sarif.json", {})
+    target.write_text(_FIXTURE_ZIZMOR_PROPS.read_text(encoding="utf-8"), encoding="utf-8-sig")
+    assert "critical=1" in eval_sast_zizmor_066(_ctx(tmp_path)).reason
 
 
 def test_zizmor_adapter_omits_severity_block_when_no_properties(tmp_path: Path) -> None:
