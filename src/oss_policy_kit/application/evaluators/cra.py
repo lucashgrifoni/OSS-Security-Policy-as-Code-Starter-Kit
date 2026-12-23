@@ -17,6 +17,7 @@ from oss_policy_kit.application.evaluators._shared import (
     json,
 )
 from oss_policy_kit.application.evaluators_common import capped_evidence_text, oversized_evidence_outcome
+from oss_policy_kit.application.input_limits import MAX_SARIF_BYTES
 
 
 def eval_cra_art13_sbd_001(ctx: EvalContext) -> EvalOutcome:
@@ -366,11 +367,11 @@ def eval_cisa_sbd_secrets_005(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="high",
         )
-    oversized = oversized_evidence_outcome(evidence, label="Secret-scan SARIF")
+    oversized = oversized_evidence_outcome(evidence, label="Secret-scan SARIF", limit=MAX_SARIF_BYTES)
     if oversized is not None:
         return oversized
     with contextlib.suppress(OSError, UnicodeDecodeError, json.JSONDecodeError):
-        data = json.loads(capped_evidence_text(evidence) or "null")
+        data = json.loads(capped_evidence_text(evidence, limit=MAX_SARIF_BYTES) or "null")
         if isinstance(data, dict):
             findings = 0
             for run in data.get("runs") or []:

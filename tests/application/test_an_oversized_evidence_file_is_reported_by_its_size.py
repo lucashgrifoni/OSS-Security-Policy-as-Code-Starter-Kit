@@ -1,12 +1,16 @@
 """A file over the evidence ceiling is reported by its size, not by what an empty file would mean.
 
-``capped_evidence_text`` reads a file past ``MAX_EVIDENCE_BYTES`` as an empty string. The readers
-that parse it then saw no document and said so in their own words: "missing required fields",
+``capped_evidence_text`` reads a file past its ceiling as an empty string. The readers that parse
+it then saw no document and said so in their own words: "missing required fields",
 "unparseable", "no evidence file". Each one sent the operator to repair a file that was valid.
 
 Every case runs twice. At the ceiling the file is read and earns its normal verdict, which proves
 the fixture is valid. One byte over, the reason names the file and its size. The verdict past the
 ceiling is the one the control already gave; only what it says has changed.
+
+SARIF has its own, larger ceiling (``MAX_SARIF_BYTES``), because scanner output is bigger than an
+attestation. Three controls read SARIF under the evidence ceiling and refused a file that the
+SAST-* controls read.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ import pytest
 
 from oss_policy_kit.application.evaluators import _shared as sh
 from oss_policy_kit.application.evaluators import ai, cicd, cra, github, governance, supply_chain
-from oss_policy_kit.application.input_limits import MAX_EVIDENCE_BYTES
+from oss_policy_kit.application.input_limits import MAX_EVIDENCE_BYTES, MAX_SARIF_BYTES
 from oss_policy_kit.domain.models import ControlStatus, EvalOutcome, utc_now
 from oss_policy_kit.infrastructure.aws_ci_parser import AwsCiAnalysis
 from oss_policy_kit.infrastructure.azure_pipeline_parser import AzurePipelineAnalysis
@@ -30,6 +34,7 @@ from oss_policy_kit.infrastructure.workflow_parser import WorkflowAnalysis, anal
 EVIDENCE = ".oss-policy-kit/evidence"
 DIGEST = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 LIMIT_TEXT = f"exceeding the {MAX_EVIDENCE_BYTES}-byte limit"
+GITLEAKS_SARIF = f"{EVIDENCE}/sast/gitleaks.sarif.json"
 REVIEW = ControlStatus.MANUAL_REVIEW_REQUIRED
 
 
@@ -42,6 +47,7 @@ class Case(NamedTuple):
     read: ControlStatus = ControlStatus.PASS
     #: The verdict past the ceiling, which is the one the control gave before it named the size.
     refused: ControlStatus = REVIEW
+    ceiling: int = MAX_EVIDENCE_BYTES
 
 
 CASES = [
@@ -78,8 +84,9 @@ CASES = [
     Case(
         "CISA-SBD-SECRETS-005",
         cra.eval_cisa_sbd_secrets_005,
-        f"{EVIDENCE}/sast/gitleaks.sarif.json",
+        GITLEAKS_SARIF,
         {"version": "2.1.0", "runs": [{"results": []}]},
+        ceiling=MAX_SARIF_BYTES,
     ),
     Case(
         "GOV-EVIDFRESH-054",
@@ -111,12 +118,14 @@ CASES = [
         supply_chain.eval_sca_kev_001,
         sh._OSV_SARIF_RELPATH,
         {"version": "2.1.0", "runs": [{"results": [{"ruleId": "CVE-2026-1", "properties": {"kev": False}}]}]},
+        ceiling=MAX_SARIF_BYTES,
     ),
     Case(
         "SCA-EPSS-001",
         supply_chain.eval_sca_epss_001,
         sh._OSV_SARIF_RELPATH,
         {"version": "2.1.0", "runs": [{"results": [{"ruleId": "CVE-2026-1", "properties": {"epss": 0.01}}]}]},
+        ceiling=MAX_SARIF_BYTES,
     ),
     Case(
         "SAST-SEMGREP-064",
@@ -160,26 +169,47 @@ def _repository_for(case: Case, root: Path) -> sh.EvalContext:
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.control)
 def test_a_file_at_the_ceiling_is_read(case: Case, tmp_path: Path) -> None:
     ctx = _repository_for(case, tmp_path)
-    _write(tmp_path, case.path, case.document, size=MAX_EVIDENCE_BYTES)
+    _write(tmp_path, case.path, case.document, size=case.ceiling)
 
     outcome = case.evaluator(ctx)
 
     assert outcome.status is case.read
-    assert LIMIT_TEXT not in outcome.reason
+    assert "-byte limit" not in outcome.reason
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.control)
 def test_a_file_over_the_ceiling_is_reported_by_its_size(case: Case, tmp_path: Path) -> None:
     ctx = _repository_for(case, tmp_path)
-    path = _write(tmp_path, case.path, case.document, size=MAX_EVIDENCE_BYTES + 1)
+    path = _write(tmp_path, case.path, case.document, size=case.ceiling + 1)
 
     outcome = case.evaluator(ctx)
 
     assert outcome.status is case.refused
-    assert LIMIT_TEXT in outcome.reason
+    assert f"exceeding the {case.ceiling}-byte limit" in outcome.reason
+    assert f"under the {case.ceiling // (1024 * 1024)} MiB limit" in outcome.remediation
     assert path.name in outcome.reason
     assert str(tmp_path) not in outcome.reason
     assert outcome.evidence_sources == [str(path.resolve())]
+
+
+@pytest.mark.parametrize(
+    ("evaluator", "path", "result"),
+    [
+        (supply_chain.eval_sca_kev_001, sh._OSV_SARIF_RELPATH, {"properties": {"kev": True}}),
+        (supply_chain.eval_sca_epss_001, sh._OSV_SARIF_RELPATH, {"properties": {"epss_score": 0.97, "cvss": 9.8}}),
+        (cra.eval_cisa_sbd_secrets_005, GITLEAKS_SARIF, {}),
+    ],
+    ids=["SCA-KEV-001", "SCA-EPSS-001", "CISA-SBD-SECRETS-005"],
+)
+def test_a_finding_in_a_sarif_over_the_evidence_ceiling_fails_the_control(
+    evaluator: Callable[[sh.EvalContext], EvalOutcome], path: str, result: dict[str, Any], tmp_path: Path
+) -> None:
+    """A large scan is the one most likely to hold a finding, and it was sent to manual review."""
+
+    document = {"version": "2.1.0", "runs": [{"results": [{"ruleId": "CVE-2021-44228", **result}]}]}
+    _write(tmp_path, path, document, size=MAX_EVIDENCE_BYTES + 1)
+
+    assert evaluator(_ctx(tmp_path)).status is ControlStatus.FAIL
 
 
 def test_a_stale_file_still_fails_beside_an_oversized_one(tmp_path: Path) -> None:
