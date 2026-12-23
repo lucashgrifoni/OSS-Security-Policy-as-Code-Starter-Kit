@@ -9,6 +9,7 @@ from oss_policy_kit.application.evaluators._shared import (
     _CODEQL_ACTION_PATTERNS,
     _GITIGNORE_SECRET_FRAGMENTS,
     _KEYWORD_CI_SIGNAL_WARN,
+    _OSV_SARIF_RELPATH,
     _REUSABLE_WORKFLOW_USES_LINE,
     _SAST_SEMGREP_EVIDENCE_FILENAME,
     _SAST_SEMGREP_SCHEMA_PREFIX,
@@ -23,10 +24,12 @@ from oss_policy_kit.application.evaluators._shared import (
     Path,
     _eval_sarif_adapter,
     _iter_structured_workflow_uses_with_location,
+    _load_sarif_runs,
     _lockfile_has_content,
     _parse_zizmor_severity_properties,
     _python_lock_or_pins,
     _reusable_workflow_ref_has_full_sha,
+    _safe_float,
     capped_repo_text,
     checks_as_map,
     contextlib,
@@ -36,7 +39,7 @@ from oss_policy_kit.application.evaluators._shared import (
     unchecked_workflows_note,
     unread_workflow_degradation,
 )
-from oss_policy_kit.application.evaluators_common import read_scanner_evidence, strip_yaml_comments
+from oss_policy_kit.application.evaluators_common import as_mapping, read_scanner_evidence, strip_yaml_comments
 
 _NO_WORKFLOWS_REASON = "No workflows present."
 
@@ -813,17 +816,80 @@ def eval_sast_poutine_067(ctx: EvalContext) -> EvalOutcome:
     )
 
 
+_OSV_BLOCKING_SCORE = 7.0
+
+
+def _osv_scores(runs: list[Any]) -> dict[str, float | None]:
+    """Map each vulnerability in an OSV-Scanner SARIF to its worst CVSS score, or None without one.
+
+    The scanner puts the score on the rule. An enrichment step can put it on the result instead.
+    """
+    scores: dict[str, float | None] = {}
+    for run in runs:
+        rules = as_mapping(as_mapping(run.get("tool")).get("driver")).get("rules")
+        by_rule = {
+            str(rule.get("id")): as_mapping(rule.get("properties")).get("security-severity")
+            for rule in (rules if isinstance(rules, list) else [])
+            if isinstance(rule, dict)
+        }
+        for result in run.get("results") or []:
+            ident = str(result.get("ruleId") or "a finding without an ID")
+            props = as_mapping(result.get("properties"))
+            found = (scores.get(ident), by_rule.get(ident), props.get("cvss_score"), props.get("security-severity"))
+            scores[ident] = max((score for score in map(_safe_float, found) if score is not None), default=None)
+    return scores
+
+
+def _named(idents: list[str]) -> str:
+    """Name the first few vulnerabilities and count the rest."""
+    rest = len(idents) - EVIDENCE_PREVIEW_LIMIT
+    return ", ".join(idents[:EVIDENCE_PREVIEW_LIMIT]) + (f" and {rest} more" if rest > 0 else "")
+
+
 def eval_sast_osv_068(ctx: EvalContext) -> EvalOutcome:
-    """SAST-OSV-068: OSV-Scanner v2 SARIF findings (SCA; the kit ingests verdicts, not reachability data)."""
-    return _eval_sarif_adapter(
+    """SAST-OSV-068: OSV-Scanner v2 SARIF findings (SCA; the kit ingests verdicts, not reachability data).
+
+    OSV-Scanner writes every vulnerability as ``warning``, so the level alone never blocks. The CVSS
+    score decides: 7.0 or more fails, and a vulnerability without a score needs a human.
+    """
+    outcome = _eval_sarif_adapter(
         ctx,
         tool_name="osv-scanner",
-        evidence_relpath=".oss-policy-kit/evidence/sast/osv-scanner.sarif.json",
+        evidence_relpath=_OSV_SARIF_RELPATH,
         scan_command_hint=(
             "Run `osv-scanner --format sarif --recursive . > osv-scanner.sarif.json` (v2+ for reachability)"
         ),
         fail_on_error=True,
     )
+    if outcome.status is not ControlStatus.PASS:
+        return outcome
+    runs, _ = _load_sarif_runs(ctx.repo_root / _OSV_SARIF_RELPATH)
+    scores = _osv_scores(runs or [])
+    high = sorted(ident for ident, score in scores.items() if score is not None and score >= _OSV_BLOCKING_SCORE)
+    unscored = sorted(ident for ident, score in scores.items() if score is None)
+    if high:
+        outcome.status = ControlStatus.FAIL
+        outcome.reason = (
+            f"osv-scanner reported {len(high)} vulnerability ID(s) with a CVSS score of "
+            f"{_OSV_BLOCKING_SCORE} or more: {_named(high)}."
+        )
+        outcome.remediation = (
+            "Upgrade the affected packages. For one you reviewed and accept, ignore it in osv-scanner.toml "
+            "and scan again, or waive SAST-OSV-068 under waivers/."
+        )
+    elif unscored:
+        outcome.status = ControlStatus.MANUAL_REVIEW_REQUIRED
+        outcome.reason = (
+            f"osv-scanner reported {len(unscored)} vulnerability ID(s) without a CVSS score: {_named(unscored)}."
+        )
+        outcome.remediation = (
+            "Check how severe each one is. Then upgrade the package, or ignore the vulnerability in "
+            "osv-scanner.toml and scan again."
+        )
+        outcome.confidence = "medium"
+    elif scores:
+        outcome.reason += f" {len(scores)} vulnerability ID(s), all with a CVSS score below {_OSV_BLOCKING_SCORE}."
+    return outcome
 
 
 def eval_sast_gitleaks_069(ctx: EvalContext) -> EvalOutcome:
