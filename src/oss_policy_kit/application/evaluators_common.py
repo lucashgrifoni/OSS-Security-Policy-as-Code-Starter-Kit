@@ -180,8 +180,10 @@ def evidence_placeholder_outcome(evidence: Path, placeholders: list[str]) -> Eva
     )
 
 
-def capped_evidence_text(path: Path, *, label: str = "Evidence") -> str:
-    """JSON evidence text, refused past ``MAX_EVIDENCE_BYTES``. OSError still propagates.
+def capped_evidence_text(path: Path, *, label: str = "Evidence", limit: int = MAX_EVIDENCE_BYTES) -> str:
+    """JSON evidence text, refused past *limit* bytes. OSError still propagates.
+
+    A SARIF file takes ``MAX_SARIF_BYTES``; everything else keeps the default.
 
     These files live under ``.oss-policy-kit/evidence/`` inside the repository being audited, so
     the repository writes them. ``validate_json_evidence`` has capped its own path since it was
@@ -190,26 +192,28 @@ def capped_evidence_text(path: Path, *, label: str = "Evidence") -> str:
     ``utf-8-sig`` is kept exactly: these are JSON documents and a BOM is legal in front of one.
     """
 
-    if oversize_reason(path, MAX_EVIDENCE_BYTES, label=label) is not None:
+    if oversize_reason(path, limit, label=label) is not None:
         return ""
     return path.read_text(encoding="utf-8-sig")
 
 
-def oversized_evidence_outcome(path: Path, *, label: str = "Evidence") -> EvalOutcome | None:
-    """The outcome that names the size of a file past ``MAX_EVIDENCE_BYTES``, or None below it.
+def oversized_evidence_outcome(
+    path: Path, *, label: str = "Evidence", limit: int = MAX_EVIDENCE_BYTES
+) -> EvalOutcome | None:
+    """The outcome that names the size of a file past *limit* bytes, or None below it.
 
     ``capped_evidence_text`` reads such a file as empty, and a reader that parses the result
     describes an empty document instead: "missing required fields", "unparseable", "no evidence".
     That sends the operator to repair a file that may be valid.
     """
 
-    oversize = oversize_reason(path, MAX_EVIDENCE_BYTES, label=label)
+    oversize = oversize_reason(path, limit, label=label)
     if oversize is None:
         return None
     return EvalOutcome(
         status=ControlStatus.MANUAL_REVIEW_REQUIRED,
         reason=oversize,
-        remediation=f"Keep {path.name} under the {MAX_EVIDENCE_BYTES // (1024 * 1024)} MiB limit and evaluate again.",
+        remediation=f"Keep {path.name} under the {limit // (1024 * 1024)} MiB limit and evaluate again.",
         evidence_sources=[str(path.resolve())],
         confidence="low",
     )

@@ -44,7 +44,7 @@ from oss_policy_kit.application.evaluators_common import (
     capped_evidence_text,
     oversized_evidence_outcome,
 )
-from oss_policy_kit.application.input_limits import bad_input_detail
+from oss_policy_kit.application.input_limits import MAX_SARIF_BYTES, bad_input_detail
 
 _NO_ACTION_REQUIRED = "No action required."
 _PACKAGE_JSON = "package.json"
@@ -717,7 +717,7 @@ def eval_sca_kev_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="medium",
         )
-    oversized = oversized_evidence_outcome(evidence, label="OSV-Scanner SARIF")
+    oversized = oversized_evidence_outcome(evidence, label="OSV-Scanner SARIF", limit=MAX_SARIF_BYTES)
     if oversized is not None:
         return oversized
     scan = _scan_sarif_epss_kev(evidence)
@@ -783,7 +783,7 @@ def eval_sca_epss_001(ctx: EvalContext) -> EvalOutcome:
             evidence_sources=[],
             confidence="medium",
         )
-    oversized = oversized_evidence_outcome(evidence, label="OSV-Scanner SARIF")
+    oversized = oversized_evidence_outcome(evidence, label="OSV-Scanner SARIF", limit=MAX_SARIF_BYTES)
     if oversized is not None:
         return oversized
     scan = _scan_sarif_epss_kev(evidence)

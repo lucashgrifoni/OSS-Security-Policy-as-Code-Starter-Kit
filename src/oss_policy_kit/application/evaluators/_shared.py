@@ -3333,7 +3333,7 @@ def _scan_sarif_epss_kev(
 ) -> SarifEpssKevScan:
     """Scan SARIF ``result.properties`` for KEV flags and high-EPSS findings."""
     try:
-        doc = json.loads(capped_evidence_text(sarif_path, label="SARIF") or "null")
+        doc = json.loads(capped_evidence_text(sarif_path, label="SARIF", limit=MAX_SARIF_BYTES) or "null")
     except BAD_INPUT_ERRORS as exc:
         return SarifEpssKevScan([], [], f"Could not read SARIF: {bad_input_detail(exc)}")
     if not isinstance(doc, dict):
