@@ -29,7 +29,7 @@ _PARAGRAPH_MARKER = "Dependabot alerts on `mcp`, `opentelemetry-api` and `wcmatc
 _FIXED_IN = {
     "mcp": (1, 30, 0),
     "opentelemetry-api": (1, 45, 2),
-    "wcmatch": (11, 2),
+    "wcmatch": (13, 0),
 }
 
 
