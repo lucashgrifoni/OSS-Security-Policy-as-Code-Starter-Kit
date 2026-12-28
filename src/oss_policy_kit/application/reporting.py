@@ -704,7 +704,8 @@ def _looks_like_rooted_path(token: str) -> bool:
 
     if not token:
         return False
-    if token.startswith(("/", "\\", "~/", "~\\")):
+    # A `file:` URI is an absolute path written another way; OSV-Scanner writes the lockfile like that.
+    if token.startswith(("/", "\\", "~/", "~\\")) or token.lower().startswith("file:/"):
         return True
     # Windows drive-rooted path: a drive letter, a colon, then a path separator.
     return len(token) >= 3 and token[1] == ":" and token[0].isalpha() and token[2] in "/\\"

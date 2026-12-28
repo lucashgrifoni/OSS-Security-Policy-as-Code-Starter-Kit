@@ -305,7 +305,10 @@ def build_findings_report(
         # what a single-location finding could not carry.
         "extensions": _extensions(
             waiver_warnings,
-            kit_evidence_partial_scan_warnings(repo_root) + sarif_partial_location_warnings(repo_root),
+            kit_evidence_partial_scan_warnings(repo_root)
+            + sarif_partial_location_warnings(
+                repo_root, lambda uri: _file_for_payload(uri, include_absolute=include_absolute_path) or uri
+            ),
         ),
     }
 

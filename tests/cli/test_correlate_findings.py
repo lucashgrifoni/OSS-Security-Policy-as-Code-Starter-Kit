@@ -115,6 +115,14 @@ def test_one_unusable_file_does_not_cost_the_findings_of_the_others(tmp_path: Pa
     assert status["osv-scanner.sarif.json"] == status["k8s-baseline.json"] == "unreadable"
 
 
+def test_fail_on_severity_sees_the_score_osv_scanner_wrote(tmp_path: Path) -> None:
+    doc = _osv_sarif([{"ruleId": "CVE-2026-1", "level": "warning", "message": {"text": "x"}}])
+    doc["runs"][0]["tool"]["driver"]["rules"] = [{"id": "CVE-2026-1", "properties": {"security-severity": "9.8"}}]
+    _write(tmp_path, "sast/osv-scanner.sarif.json", doc)
+    result = _invoke(["correlate-findings", "--target", str(tmp_path), "--fail-on-severity", "critical"])
+    assert result.exit_code == 1, result.output
+
+
 def test_format_json_echoes_artifact_to_stdout(tmp_path: Path) -> None:
     _write(tmp_path, "iac-terraform.json", _iac_evidence([_crit()]))
     out = tmp_path / "findings.json"

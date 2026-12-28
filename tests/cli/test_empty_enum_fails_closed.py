@@ -46,7 +46,7 @@ def _target_with_a_finding(tmp_path: Path) -> Path:
                         "ruleId": "R1",
                         "level": "error",
                         "message": {"text": "hardcoded secret"},
-                        "properties": {"security-severity": "9.8"},
+                        "properties": {"security-severity": "7.5"},
                         "locations": [
                             {
                                 "physicalLocation": {

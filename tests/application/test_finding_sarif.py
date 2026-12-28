@@ -105,6 +105,49 @@ def test_gitleaks_maps_via_generic_table(tmp_path: Path) -> None:
     assert fs.PER_TOOL_SEVERITY_OVERRIDES == {}
 
 
+@pytest.mark.parametrize(
+    ("score", "severity", "cvss"),
+    [
+        ("9.8", "critical", 9.8),
+        ("9.0", "critical", 9.0),
+        ("8.9", "high", 8.9),
+        ("7.0", "high", 7.0),
+        ("6.9", "medium", 6.9),
+        ("3.1", "medium", 3.1),
+        ("0.0", "medium", 0.0),
+        (None, "medium", None),
+        ("unscored", "medium", None),
+        ("99", "medium", None),
+    ],
+)
+def test_osv_scanner_severity_comes_from_the_score_on_the_rule(
+    score: str | None, severity: str, cvss: float | None, tmp_path: Path
+) -> None:
+    """OSV-Scanner writes every vulnerability as `warning` and puts the CVSS score on the rule."""
+
+    rule = {"id": "CVE-2026-1", "properties": {"security-severity": score}}
+    _write(tmp_path, "osv-scanner.sarif.json", _sarif([_result("CVE-2026-1", level="warning")], rules=[rule]))
+    finding = fs.normalize_sarif_sources(tmp_path)[0][0]
+    assert finding.severity.normalized == severity
+    assert finding.severity.by_source == (("osv-scanner", "warning"),)
+    assert finding.cvss == cvss
+
+
+def test_the_worst_of_the_level_and_the_scores_wins(tmp_path: Path) -> None:
+    rules = [{"id": i, "properties": {"security-severity": "5.0"}} for i in ("CVE-2026-1", "CVE-2026-2")]
+    results = [_result("CVE-2026-1", level="error"), _result("CVE-2026-2", level="note", props={"cvss_score": 9.1})]
+    _write(tmp_path, "osv-scanner.sarif.json", _sarif(results, rules=rules))
+    findings, _ = fs.normalize_sarif_sources(tmp_path)
+    assert [(f.severity.normalized, f.cvss) for f in findings] == [("high", 5.0), ("critical", 9.1)]
+
+
+def test_zizmor_own_severity_is_not_replaced_by_a_score(tmp_path: Path) -> None:
+    rule = {"id": "R1", "properties": {"security-severity": "9.8"}}
+    result = _result("R1", level="warning", props={"security_severity_level": "Low"})
+    _write(tmp_path, "zizmor.sarif.json", _sarif([result], rules=[rule]))
+    assert fs.normalize_sarif_sources(tmp_path)[0][0].severity.normalized == "low"
+
+
 def test_osv_enrichment_and_vulnerability_ids(tmp_path: Path) -> None:
     _write(
         tmp_path,

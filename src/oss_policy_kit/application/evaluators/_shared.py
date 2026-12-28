@@ -1673,6 +1673,17 @@ def _sarif_rule_levels(run: dict[str, Any]) -> dict[str, str]:
     return rule_levels
 
 
+def _sarif_rule_scores(run: dict[str, Any]) -> dict[str, Any]:
+    """Map ``ruleId -> security-severity`` for one SARIF run: a CVSS score, as the scanner wrote it."""
+
+    rules = as_mapping(as_mapping(run.get("tool")).get("driver")).get("rules")
+    return {
+        str(rule.get("id")): as_mapping(rule.get("properties")).get("security-severity")
+        for rule in (rules if isinstance(rules, list) else [])
+        if isinstance(rule, dict)
+    }
+
+
 def _count_sarif_run(run: dict[str, Any], rule_levels: dict[str, str], counts: dict[str, int]) -> None:
     """Tally one run's result levels into ``counts`` (in place)."""
 
@@ -3734,6 +3745,7 @@ __all__ = [
     "_reusable_workflow_uses_from_strings",
     "_rulesets_schema",
     "_runner_groups_schema",
+    "_sarif_rule_scores",
     "_sarif_runs_hold_results",
     "_sbom_artifact_digest_strings",
     "_scan_for_llm_sdks",

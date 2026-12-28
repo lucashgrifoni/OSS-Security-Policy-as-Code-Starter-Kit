@@ -30,6 +30,7 @@ from oss_policy_kit.application.evaluators._shared import (
     _python_lock_or_pins,
     _reusable_workflow_ref_has_full_sha,
     _safe_float,
+    _sarif_rule_scores,
     capped_repo_text,
     checks_as_map,
     contextlib,
@@ -811,7 +812,7 @@ def eval_sast_poutine_067(ctx: EvalContext) -> EvalOutcome:
         ctx,
         tool_name="poutine",
         evidence_relpath=".oss-policy-kit/evidence/sast/poutine.sarif.json",
-        scan_command_hint="Run `poutine analyze-local . --format sarif > poutine.sarif.json`",
+        scan_command_hint="Run `poutine analyze_local . --format sarif > poutine.sarif.json`",
         fail_on_error=True,
     )
 
@@ -826,12 +827,7 @@ def _osv_scores(runs: list[Any]) -> dict[str, float | None]:
     """
     scores: dict[str, float | None] = {}
     for run in runs:
-        rules = as_mapping(as_mapping(run.get("tool")).get("driver")).get("rules")
-        by_rule = {
-            str(rule.get("id")): as_mapping(rule.get("properties")).get("security-severity")
-            for rule in (rules if isinstance(rules, list) else [])
-            if isinstance(rule, dict)
-        }
+        by_rule = _sarif_rule_scores(run)
         for result in run.get("results") or []:
             ident = str(result.get("ruleId") or "a finding without an ID")
             props = as_mapping(result.get("properties"))

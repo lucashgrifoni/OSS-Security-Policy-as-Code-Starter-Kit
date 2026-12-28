@@ -43,7 +43,7 @@ mkdir -p .oss-policy-kit/evidence/sast
 
 # 1. Generate SARIF for each scanner you adopt
 zizmor --format sarif .github/workflows > .oss-policy-kit/evidence/sast/zizmor.sarif.json
-poutine analyze --format sarif > .oss-policy-kit/evidence/sast/poutine.sarif.json
+poutine analyze_local . --format sarif > .oss-policy-kit/evidence/sast/poutine.sarif.json
 osv-scanner --format sarif --recursive . > .oss-policy-kit/evidence/sast/osv-scanner.sarif.json
 gitleaks detect --report-format sarif --report-path .oss-policy-kit/evidence/sast/gitleaks.sarif.json
 

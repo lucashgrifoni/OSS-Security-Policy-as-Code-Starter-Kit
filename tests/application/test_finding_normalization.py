@@ -1,6 +1,6 @@
 """A-S2 (ADR-030): kit-evidence normalization into the finding model.
 
-Covers the six-source registry, the x-severity-map/v1 vocabulary, honest
+Covers the six-source registry, the x-severity-map/v2 vocabulary, honest
 SourceRecord statuses (missing / oversize / unreadable / scanner-reported),
 and the Pulumi line_start fix flowing end-to-end into the evidence payload.
 """
@@ -73,7 +73,7 @@ def test_semgrep_finding_normalizes_fields_and_severity(tmp_path: Path) -> None:
     assert len(findings) == 1
     f = findings[0]
     assert f.rule == "python.lang.security.dangerous-eval"
-    assert f.severity.normalized == "high"  # ERROR -> high (x-severity-map/v1)
+    assert f.severity.normalized == "high"  # ERROR -> high (x-severity-map/v2)
     assert f.severity.by_source == (("semgrep", "ERROR"),)
     assert f.location.file == "app/main.py"
     assert (f.location.line_start, f.location.line_end) == (10, 12)

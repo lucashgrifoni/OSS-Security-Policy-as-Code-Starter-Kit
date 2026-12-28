@@ -17,8 +17,10 @@ the six kit evidence JSONs (`sast-semgrep`, `iac-terraform`, `iac-cfn`, `iac-pul
 (`zizmor`, `poutine`, `osv-scanner`, `gitleaks` under `.oss-policy-kit/evidence/sast/`) — and:
 
 1. **Normalizes** every finding into one schema (rule, message, location, severity)
-   using the versioned `x-severity-map/v1`. Every source tool's *original* severity is
+   using the versioned `x-severity-map/v2`. Every source tool's *original* severity is
    preserved verbatim in `severity.by_source`; the kit never rewrites what a tool said.
+   In SARIF, the severity is the worse of the result's level and its CVSS score, when the
+   scanner gives one. OSV-Scanner needs this: it writes every vulnerability as `warning`.
 2. **Correlates** findings that are the same issue via the deterministic **`opk-fk/v1`**
    key, scoped to one of four axes (`vuln` / `iac` / `k8s` / `code`). The strategy is
    **conservative under-merge**: cross-axis findings never merge, a missing location is
@@ -117,14 +119,17 @@ Contract `oss-policy-kit/findings/1.0` — strict schema at
   scanned: separators are folded to `/`, and a leading `./`, a doubled `//`, and `/./`
   segments are dropped. A `..` segment is **kept** (resolving it would be a claim about
   the filesystem), a value carrying a URI scheme is left exactly as written, and a
-  leading `//` survives as a UNC host.
+  leading `//` survives as a UNC host. By default the artifact then shows only the file
+  name of an absolute path or a `file:` URI; `--include-absolute-path` shows it whole.
 - `component` — the package the advisory is about, read verbatim from whichever of
   `properties.purl`, `properties.package` / `packageName`, or a SARIF
   `logicalLocations` entry of kind `package` the source provides, in that order. `null`
   when the source names none; never inferred from the file path. It participates in the
   `vuln` key, so a purl carrying a version keeps two versions of one package apart.
 - `severity.normalized` ∈ `critical|high|medium|low|info|unknown`; the per-source
-  originals ride along.
+  originals ride along. A CVSS score of 9.0 or more is `critical`, 7.0 `high`, 4.0 `medium`
+  and 0.1 `low`. It can raise what the SARIF level says and never lowers it. zizmor's own
+  severity is used as it is.
 - `kev: null` means *no source exposed a KEV signal* — never fabricated as `false`.
 - `reachability` is a schema slot no composed scanner populates today (`null`); it is
   documented as promissory, not a capability claim.
