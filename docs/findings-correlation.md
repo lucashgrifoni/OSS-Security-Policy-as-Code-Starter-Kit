@@ -131,7 +131,11 @@ Contract `oss-policy-kit/findings/1.0` — strict schema at
 - `kev`/`epss` counts and values are **source-derived signals** — never compliance,
   certification, or coverage claims.
 - `sources_read` records every source honestly (`ok`, `missing`, `unreadable`,
-  `oversize`, or the scanner's own reported status). A missing source never fails the run.
+  `oversize`, `error`, or the scanner's own reported status). A missing source never fails
+  the run. `error` means the file does not say what the scan found (no SARIF `runs`, a run
+  without `results`, or kit evidence without `findings`) or came from another scanner; any
+  findings in it are still kept. A clean OSV-Scanner 2.1.0 report is recorded this way,
+  because that version leaves `results` out.
 
 ## SARIF export
 
