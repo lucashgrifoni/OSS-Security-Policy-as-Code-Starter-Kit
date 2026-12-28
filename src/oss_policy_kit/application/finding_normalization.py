@@ -191,8 +191,9 @@ def _read_source(repo_root: Path, filename: str, default_tool: str) -> tuple[dic
         # RecursionError guards deeply-nested input: json.loads raises it (not
         # JSONDecodeError) past the recursion limit, and it must degrade to an
         # honest "unreadable" record, never crash correlate-findings with exit 3.
+        # ValueError covers a decode error and a number past CPython's 4300-digit limit.
         payload = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+    except (OSError, ValueError, RecursionError):
         return None, SourceRecord(path=rel, kind="kit-evidence", tool=default_tool, status="unreadable")
     if not isinstance(payload, dict):
         return None, SourceRecord(path=rel, kind="kit-evidence", tool=default_tool, status="unreadable")
@@ -261,10 +262,10 @@ def normalize_kit_evidence(repo_root: Path) -> tuple[list[NormalizedFinding], li
             continue
         raw_findings = payload.get("findings")
         if not isinstance(raw_findings, list):
-            # The findings CONTAINER itself is malformed (present but wrong type):
-            # demote to "error" so a consumer can tell it from a genuine empty
-            # list. A payload with no "findings" key stays at its reported status.
-            if "findings" in payload:
+            # The file does not say what the scan found: demote to "error" so a
+            # consumer can tell it from a genuine empty list. A scan that failed
+            # and wrote no "findings" key keeps the status it reported.
+            if "findings" in payload or record.status == "ok":
                 record = replace(record, status="error")
             records.append(record)
             continue

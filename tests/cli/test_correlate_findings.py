@@ -97,6 +97,24 @@ def test_with_evidence_correlates_and_writes_artifact(tmp_path: Path) -> None:
     assert "CRITICAL" in result.output
 
 
+def test_one_unusable_file_does_not_cost_the_findings_of_the_others(tmp_path: Path) -> None:
+    """A number past CPython's conversion limit is a bare ValueError, and it used to end the command."""
+
+    _write(tmp_path, "iac-terraform.json", _iac_evidence([_crit()]))
+    huge = '{"runs": [], "findings": [], "n": ' + "9" * 5000 + "}"
+    (tmp_path / _EVID / "k8s-baseline.json").write_text(huge, encoding="utf-8")
+    (tmp_path / _EVID / "sast").mkdir()
+    (tmp_path / _EVID / "sast" / "osv-scanner.sarif.json").write_text(huge, encoding="utf-8")
+    out = tmp_path / "findings.json"
+    result = _invoke(["correlate-findings", "--target", str(tmp_path), "--output", str(out)])
+    assert result.exit_code == 0, result.output
+    artifact = json.loads(out.read_text(encoding="utf-8"))
+    Draft202012Validator(json.loads(_SCHEMA.read_text(encoding="utf-8"))).validate(artifact)
+    assert artifact["findings_total"] == 1
+    status = {Path(s["path"]).name: s["status"] for s in artifact["sources_read"]}
+    assert status["osv-scanner.sarif.json"] == status["k8s-baseline.json"] == "unreadable"
+
+
 def test_format_json_echoes_artifact_to_stdout(tmp_path: Path) -> None:
     _write(tmp_path, "iac-terraform.json", _iac_evidence([_crit()]))
     out = tmp_path / "findings.json"

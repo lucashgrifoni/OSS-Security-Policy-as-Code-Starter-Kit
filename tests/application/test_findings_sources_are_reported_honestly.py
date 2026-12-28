@@ -59,10 +59,11 @@ def test_a_source_that_was_never_produced_is_recorded_as_missing(tmp_path: Path)
         ("a bare string", '"nothing here"'),
         ("null", "null"),
         ("nested past the parser limit", "[" * 2000 + "]" * 2000),
+        ("a number past the conversion limit", '{"status": "ok", "findings": [], "n": ' + "9" * 5000 + "}"),
     ],
 )
 def test_a_source_the_reader_cannot_use_is_recorded_as_unreadable(label: str, body: str, tmp_path: Path) -> None:
-    """Including the deep-nesting case: `json.loads` raises RecursionError, not a decode error."""
+    """The last two raise RecursionError and a bare ValueError, not a decode error."""
 
     _write(tmp_path, _SEMGREP, body)
     assert _record_for(tmp_path, "sast-semgrep.json").status == "unreadable", label
@@ -76,11 +77,20 @@ def test_a_findings_container_of_the_wrong_type_demotes_the_source_to_error(cont
     assert _record_for(tmp_path, "sast-semgrep.json").status == "error"
 
 
-def test_a_payload_with_no_findings_key_keeps_the_status_the_scanner_reported(tmp_path: Path) -> None:
-    """The counterpart: nothing was malformed, so nothing is demoted."""
+@pytest.mark.parametrize("body", ["{}", '{"tool": "semgrep"}', '{"tool": "semgrep", "status": "ok"}'])
+def test_a_payload_with_no_findings_key_is_not_recorded_as_read(body: str, tmp_path: Path) -> None:
+    """Every evidence schema requires `findings`, so a file without it does not say what the scan found."""
 
-    _write(tmp_path, _SEMGREP, '{"tool": "semgrep", "status": "ok"}')
-    assert _record_for(tmp_path, "sast-semgrep.json").status == "ok"
+    _write(tmp_path, _SEMGREP, body)
+    assert _record_for(tmp_path, "sast-semgrep.json").status == "error"
+
+
+@pytest.mark.parametrize("status", ["not_available", "timeout", "error"])
+def test_a_failed_scan_with_no_findings_key_keeps_the_status_it_reported(status: str, tmp_path: Path) -> None:
+    """The scanner already said why there is nothing to read."""
+
+    _write(tmp_path, _SEMGREP, json.dumps({"tool": "semgrep", "status": status}))
+    assert _record_for(tmp_path, "sast-semgrep.json").status == status
 
 
 def test_a_genuinely_empty_findings_list_stays_ok(tmp_path: Path) -> None:
@@ -152,7 +162,7 @@ def test_runs_that_are_not_objects_are_walked_past() -> None:
     projection = _project_runs(runs, "semgrep", "sast.sarif")
 
     assert projection.tool_version == "1.2.3"
-    assert projection.container_invalid is False
+    assert projection.container_invalid is True
 
 
 def test_a_results_key_of_the_wrong_type_marks_the_container_invalid() -> None:
@@ -162,11 +172,11 @@ def test_a_results_key_of_the_wrong_type_marks_the_container_invalid() -> None:
     assert _project_runs(runs, "semgrep", "sast.sarif").container_invalid is True
 
 
-def test_a_run_with_no_results_key_is_not_marked_invalid() -> None:
-    """The counterpart: a run that declares nothing is not a run that declared nonsense."""
+def test_a_run_with_no_results_key_is_marked_invalid() -> None:
+    """A run without `results` does not say what it found, which is not the same as finding nothing."""
 
     runs = [{"tool": {"driver": {"name": "semgrep"}}}]
-    assert _project_runs(runs, "semgrep", "sast.sarif").container_invalid is False
+    assert _project_runs(runs, "semgrep", "sast.sarif").container_invalid is True
 
 
 def test_the_first_declared_version_wins_over_a_later_silent_run() -> None:

@@ -43,6 +43,7 @@ from oss_policy_kit.application.evaluators._shared import (
     _MAX_SARIF_JSON_DEPTH,
     _max_json_nesting_depth,
     _sarif_rule_levels,
+    _sarif_runs_hold_results,
 )
 from oss_policy_kit.application.input_limits import MAX_SARIF_BYTES, bad_input_detail, oversize_reason
 from oss_policy_kit.domain.findings import (
@@ -160,8 +161,9 @@ def _load_runs(path: Path) -> tuple[list[Any] | None, str | None]:
         return None, "Could not parse SARIF JSON: document is too deeply nested."
     try:
         doc = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        return None, f"Could not parse SARIF JSON: {exc}"
+    except ValueError as exc:
+        # Wider than JSONDecodeError: a number past CPython's 4300-digit limit is a bare ValueError.
+        return None, f"Could not parse SARIF JSON: {bad_input_detail(exc)}."
     except RecursionError as exc:  # pragma: no cover - the depth guard above refuses first
         # Unreachable while `too_deep_reason` runs before `json.loads`, and kept because
         # it is the only thing standing between a deeply nested document and an exit-3
@@ -554,11 +556,11 @@ def _normalize_results(
 def _project_runs(runs: list[Any], tool: str, rel: str) -> _Projection:
     """Project every run's results into findings.
 
-    ``container_invalid`` is True when any run carries a ``results`` key that is
-    present but not a list (the results CONTAINER itself is malformed) — the
-    caller demotes the record to ``error`` so a corrupt drop is distinguishable
-    from a genuinely-empty one. A run with no ``results`` key, or with
-    ``results: []``, stays honestly ``ok``. ``foreign_driver`` carries the name of
+    ``container_invalid`` is True when the drop does not say what every run found:
+    no runs, a run without ``results``, or ``results`` that is not a list of objects.
+    The caller demotes the record to ``error``, so such a drop is distinguishable from
+    a clean scan (``results: []`` or ``null``). The rule is the control evaluators' own
+    ``_sarif_runs_hold_results``. ``foreign_driver`` carries the name of
     the scanner that actually produced the drop when it is not the one the
     filename implies; its findings are attributed to it, never to the slot.
 
@@ -573,7 +575,6 @@ def _project_runs(runs: list[Any], tool: str, rel: str) -> _Projection:
 
     findings: list[NormalizedFinding] = []
     tool_version: str | None = None
-    container_invalid = False
     foreign_driver: str | None = None
     for run in runs:
         if not isinstance(run, dict):
@@ -586,15 +587,13 @@ def _project_runs(runs: list[Any], tool: str, rel: str) -> _Projection:
             foreign_driver = run_driver
         results = run.get("results")
         if not isinstance(results, list):
-            if "results" in run:
-                container_invalid = True
             continue
         # The shared helper walks tool.driver.rules unguarded; only hand it a run
         # whose driver really is an object, so a malformed one degrades instead
         # of raising through correlate-findings as an exit 3.
         rule_levels = _sarif_rule_levels(run) if driver else {}
         findings.extend(_normalize_results(results, run_driver or tool, rel, rule_levels))
-    return _Projection(findings, tool_version, container_invalid, foreign_driver)
+    return _Projection(findings, tool_version, not _sarif_runs_hold_results(runs), foreign_driver)
 
 
 def normalize_sarif_sources(repo_root: Path) -> tuple[list[NormalizedFinding], list[SourceRecord]]:

@@ -168,6 +168,45 @@ def test_missing_and_unreadable_are_honest(tmp_path: Path) -> None:
     assert {r.kind for r in records} == {"external-sarif"}
 
 
+_RUN = {"tool": {"driver": {"name": "gitleaks"}}}
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {"runs": []},
+        {"runs": None},
+        {"$schema": "https://example.test/sarif-schema-2.1.0.json"},
+        {"runs": [_RUN]},
+        {"runs": [1]},
+        {"runs": [{**_RUN, "results": "none"}]},
+        {"runs": [{**_RUN, "results": [1]}]},
+        {"runs": [{**_RUN, "results": []}, _RUN]},
+    ],
+)
+def test_a_drop_without_scan_results_is_not_recorded_as_read(doc: dict[str, Any], tmp_path: Path) -> None:
+    _write(tmp_path, "gitleaks.sarif.json", doc)
+    findings, records = fs.normalize_sarif_sources(tmp_path)
+    assert findings == []
+    assert next(r for r in records if r.tool == "gitleaks").status == "error"
+
+
+@pytest.mark.parametrize("results", [[], None])
+def test_a_clean_scan_is_recorded_as_read(results: list[Any] | None, tmp_path: Path) -> None:
+    """gitleaks 8.0 and 8.2 write `null` for a clean scan; later versions write `[]`."""
+
+    _write(tmp_path, "gitleaks.sarif.json", {"runs": [{**_RUN, "results": results}]})
+    _findings, records = fs.normalize_sarif_sources(tmp_path)
+    assert next(r for r in records if r.tool == "gitleaks").status == "ok"
+
+
+def test_findings_beside_a_run_without_results_are_kept(tmp_path: Path) -> None:
+    _write(tmp_path, "gitleaks.sarif.json", {"runs": [{**_RUN, "results": [_result("R1")]}, _RUN]})
+    findings, records = fs.normalize_sarif_sources(tmp_path)
+    assert [f.rule for f in findings] == ["R1"]
+    assert next(r for r in records if r.tool == "gitleaks").status == "error"
+
+
 def test_oversize_sarif_is_recorded_not_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _write(tmp_path, "gitleaks.sarif.json", _sarif([_result("R1", level="error")]))
     monkeypatch.setattr(fs, "MAX_SARIF_BYTES", 4)
