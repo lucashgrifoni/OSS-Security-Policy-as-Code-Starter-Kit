@@ -83,7 +83,7 @@ def test_an_absolute_location_loses_its_directories(tmp_path: Path) -> None:
         f"FILE:///{_ABSOLUTE}",
         f"file:/{_ABSOLUTE}",
         f"file://localhost/{_ABSOLUTE}",
-        "file://" + f"/home/{_ACCOUNT}/projeto/src/app.py",
+        "file:///" + "home" + f"/{_ACCOUNT}/projeto/src/app.py",
     ],
 )
 def test_a_file_uri_loses_its_directories(uri: str, tmp_path: Path) -> None:
