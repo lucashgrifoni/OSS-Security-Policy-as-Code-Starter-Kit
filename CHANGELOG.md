@@ -6,6 +6,21 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.48](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.47...v10.0.48) (2026-12-28)
+
+
+### Fixes
+
+* **evidence:** stop correlate-findings from reading a report without results as clean ([#517](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/517)) ([d1efd12](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/d1efd12e2d166f5cc5c0767272d85374343d3ed3))
+
+
+### Notes
+
+* **deps:** bump actions/create-github-app-token from 3.4.0 to 3.5.0 ([#515](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/515)) ([005c9d1](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/005c9d10801c99a955855d3791f8d9a4cf278b29))
+* **deps:** bump googleapis/release-please-action from 5.0.3 to 5.0.4 ([#514](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/514)) ([9d6dff2](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/9d6dff2b7055ca40f38bb180c86370ec0fc25808))
+* **deps:** bump snyk from 1.1309.1 to 1.1310.0 in /tools/snyk-cli ([#512](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/512)) ([16139ef](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/16139eff7079d6e8090e8d205ca8832fd22f422f))
+* **deps:** bump step-security/harden-runner from 2.24.0 to 2.24.1 ([#513](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/513)) ([f693091](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/f69309132d388a40bb90691ab9ea7d21a0feecfb))
+
 ## [10.0.47](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.46...v10.0.47) (2026-12-23)
 
 
