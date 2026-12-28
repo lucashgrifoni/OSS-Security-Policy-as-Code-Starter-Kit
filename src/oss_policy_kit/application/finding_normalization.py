@@ -38,7 +38,7 @@ from oss_policy_kit.domain.findings import (
 
 #: Version tag for the severity normalization table. Bump only with a contract note;
 #: the table is part of the findings/1.0 documentation surface.
-SEVERITY_MAP_VERSION = "x-severity-map/v1"
+SEVERITY_MAP_VERSION = "x-severity-map/v2"
 
 #: The fixed normalized-severity vocabulary of findings/1.0 (ordered high → low signal).
 NORMALIZED_SEVERITIES: tuple[str, ...] = ("critical", "high", "medium", "low", "info", "unknown")

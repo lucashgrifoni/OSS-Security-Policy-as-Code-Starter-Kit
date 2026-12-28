@@ -27,6 +27,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+
 from oss_policy_kit.application.finding_correlation import KEY_SPEC
 from oss_policy_kit.application.findings_report import build_findings_report
 
@@ -72,6 +74,50 @@ def test_an_absolute_location_loses_its_directories(tmp_path: Path) -> None:
     assert finding["location"]["file"] == "app.py"
     assert _ACCOUNT not in finding["message"]
     assert _ACCOUNT not in finding["sources"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        f"file:///{_ABSOLUTE}",
+        f"FILE:///{_ABSOLUTE}",
+        f"file:/{_ABSOLUTE}",
+        f"file://localhost/{_ABSOLUTE}",
+        "file:///" + "home" + f"/{_ACCOUNT}/projeto/src/app.py",
+    ],
+)
+def test_a_file_uri_loses_its_directories(uri: str, tmp_path: Path) -> None:
+    """OSV-Scanner writes the lockfile as a `file:///` URI, which is an absolute path too."""
+
+    _drop(tmp_path, "zizmor", uri, "template-injection", f"found in {uri}.")
+
+    report = build_findings_report(tmp_path, kit_version="test")
+    assert _ACCOUNT not in json.dumps(report)
+    assert report["findings"][0]["location"]["file"] == "app.py"
+    assert report["findings"][0]["message"] == "found in app.py."
+
+    verbatim = build_findings_report(tmp_path, kit_version="test", include_absolute_path=True)
+    assert verbatim["findings"][0]["location"]["file"] == uri
+
+
+@pytest.mark.parametrize("prefix", ["", "file:///"])
+def test_the_further_affected_files_lose_their_directories(prefix: str, tmp_path: Path) -> None:
+    """They are named in `extensions`, outside the finding, and went out as written."""
+
+    _drop(tmp_path, "zizmor", "src/a.py", "R1", "m")
+    path = tmp_path / _SAST / "zizmor.sarif.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["runs"][0]["results"][0]["locations"] += [
+        {"physicalLocation": {"artifactLocation": {"uri": uri}}} for uri in (prefix + _ABSOLUTE, "src/b.py")
+    ]
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    warning = build_findings_report(tmp_path, kit_version="test")["extensions"]["partial_scan_warnings"][0]
+    assert _ACCOUNT not in warning
+    assert warning.endswith(": app.py, src/b.py.")
+
+    verbatim = build_findings_report(tmp_path, kit_version="test", include_absolute_path=True)
+    assert _ACCOUNT in verbatim["extensions"]["partial_scan_warnings"][0]
 
 
 def test_a_repository_relative_location_is_left_alone(tmp_path: Path) -> None:
