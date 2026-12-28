@@ -6,6 +6,13 @@ This changelog follows the same public-facing format used by the GitHub release 
 
 ---
 
+## [10.0.49](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.48...v10.0.49) (2026-12-28)
+
+
+### Fixes
+
+* **evidence:** use the CVSS score and hide file URIs in correlate-findings ([#519](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/issues/519)) ([dbd47ee](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/commit/dbd47eedac2b527fe5897bda4419632408002171))
+
 ## [10.0.48](https://github.com/lucashgrifoni/OSS-Security-Policy-as-Code-Starter-Kit/compare/v10.0.47...v10.0.48) (2026-12-28)
 
 
